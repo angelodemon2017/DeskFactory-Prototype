@@ -1,0 +1,334 @@
+{
+  "version": 1,
+  "basePath": "assets/img/",
+  "note": "Ключ = имя файла: assets/img/<ключ>.png. Нет файла — рисуется заглушка. См. ASSETS.md",
+  "layout": {
+    "charSlotX": 640,
+    "charBottomY": 470,
+    "headOffsetX": 0,
+    "headOffsetY": -240
+  },
+  "assets": {
+    "bg_room": {
+      "type": "image",
+      "width": 1280,
+      "height": 720,
+      "placeholder": "bgRoom",
+      "note": "Фон: стена цеха/окно приёма. Нижняя часть закрыта столом."
+    },
+    "desk_top": {
+      "type": "image",
+      "width": 1280,
+      "height": 340,
+      "placeholder": "deskTop",
+      "note": "Стол (рисуется с y=380 поверх ног персонажа). Справа — панель кнопок, слева — место для книги правил."
+    },
+    "rulebook": {
+      "type": "image",
+      "width": 110,
+      "height": 150,
+      "placeholder": "rulebook",
+      "note": "Книга правил на столе, по клику открывает правила дня."
+    },
+    "bg_summary": {
+      "type": "image",
+      "width": 1280,
+      "height": 720,
+      "placeholder": "bgSummary",
+      "note": "Фон экрана итогов дня."
+    },
+    "panel_paper": {
+      "type": "image",
+      "width": 760,
+      "height": 580,
+      "placeholder": "panelPaper",
+      "note": "Лист бумаги под итоги дня."
+    },
+    "doc_passport": {
+      "type": "image",
+      "width": 250,
+      "height": 160,
+      "placeholder": "doc",
+      "note": "Бланк документа «passport». Тексты полей рисуются кодом поверх (см. src/view/docTypes.js)."
+    },
+    "doc_resume": {
+      "type": "image",
+      "width": 250,
+      "height": 160,
+      "placeholder": "doc",
+      "note": "Бланк документа «resume». Тексты полей рисуются кодом поверх (см. src/view/docTypes.js)."
+    },
+    "doc_health": {
+      "type": "image",
+      "width": 250,
+      "height": 160,
+      "placeholder": "doc",
+      "note": "Бланк документа «health». Тексты полей рисуются кодом поверх (см. src/view/docTypes.js)."
+    },
+    "doc_serial": {
+      "type": "image",
+      "width": 250,
+      "height": 160,
+      "placeholder": "doc",
+      "note": "Бланк документа «serial». Тексты полей рисуются кодом поверх (см. src/view/docTypes.js)."
+    },
+    "doc_order": {
+      "type": "image",
+      "width": 250,
+      "height": 160,
+      "placeholder": "doc",
+      "note": "Бланк документа «order». Тексты полей рисуются кодом поверх (см. src/view/docTypes.js)."
+    },
+    "doc_cert": {
+      "type": "image",
+      "width": 250,
+      "height": 160,
+      "placeholder": "doc",
+      "note": "Бланк документа «cert». Тексты полей рисуются кодом поверх (см. src/view/docTypes.js)."
+    },
+    "doc_techsheet": {
+      "type": "image",
+      "width": 250,
+      "height": 160,
+      "placeholder": "doc",
+      "note": "Бланк документа «techsheet». Тексты полей рисуются кодом поверх (см. src/view/docTypes.js)."
+    },
+    "doc_statement": {
+      "type": "image",
+      "width": 250,
+      "height": 160,
+      "placeholder": "doc",
+      "note": "Бланк документа «statement». Тексты полей рисуются кодом поверх (см. src/view/docTypes.js)."
+    },
+    "doc_timesheet": {
+      "type": "image",
+      "width": 250,
+      "height": 160,
+      "placeholder": "doc",
+      "note": "Бланк документа «timesheet». Тексты полей рисуются кодом поверх (см. src/view/docTypes.js)."
+    },
+    "stamp_approve": {
+      "type": "image",
+      "width": 160,
+      "height": 64,
+      "placeholder": "stamp",
+      "note": "Кнопка-штамп ОДОБРИТЬ."
+    },
+    "stamp_reject": {
+      "type": "image",
+      "width": 160,
+      "height": 64,
+      "placeholder": "stamp",
+      "note": "Кнопка-штамп ОТКАЗАТЬ."
+    },
+    "stamp_replace": {
+      "type": "image",
+      "width": 160,
+      "height": 64,
+      "placeholder": "stamp",
+      "note": "Кнопка-штамп ЗАМЕНИТЬ."
+    },
+    "stampmark_approve": {
+      "type": "image",
+      "width": 220,
+      "height": 90,
+      "placeholder": "stampmark",
+      "note": "Оттиск, который шлёпается на документы после решения."
+    },
+    "stampmark_reject": {
+      "type": "image",
+      "width": 220,
+      "height": 90,
+      "placeholder": "stampmark"
+    },
+    "stampmark_replace": {
+      "type": "image",
+      "width": 220,
+      "height": 90,
+      "placeholder": "stampmark"
+    },
+    "icon_money": {
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "placeholder": "icon"
+    },
+    "icon_morale": {
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "placeholder": "icon"
+    },
+    "icon_output": {
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "placeholder": "icon"
+    },
+    "body_human": {
+      "type": "sheet",
+      "frameWidth": 220,
+      "frameHeight": 300,
+      "frames": 2,
+      "placeholder": "body",
+      "args": {
+        "kind": "human"
+      },
+      "note": "Тело human: 2 кадра покоя. Низ кадра = пол; шея примерно на y=80."
+    },
+    "body_android": {
+      "type": "sheet",
+      "frameWidth": 220,
+      "frameHeight": 300,
+      "frames": 2,
+      "placeholder": "body",
+      "args": {
+        "kind": "android"
+      },
+      "note": "Тело android: 2 кадра покоя. Низ кадра = пол; шея примерно на y=80."
+    },
+    "body_robot": {
+      "type": "sheet",
+      "frameWidth": 220,
+      "frameHeight": 300,
+      "frames": 2,
+      "placeholder": "body",
+      "args": {
+        "kind": "robot"
+      },
+      "note": "Тело robot: 2 кадра покоя. Низ кадра = пол; шея примерно на y=80."
+    },
+    "clothes_human_0": {
+      "type": "sheet",
+      "frameWidth": 220,
+      "frameHeight": 300,
+      "frames": 2,
+      "placeholder": "clothes",
+      "args": {
+        "id": "human_0"
+      },
+      "note": "Одежда/обшивка поверх тела, тот же размер кадра, что у тела."
+    },
+    "clothes_human_1": {
+      "type": "sheet",
+      "frameWidth": 220,
+      "frameHeight": 300,
+      "frames": 2,
+      "placeholder": "clothes",
+      "args": {
+        "id": "human_1"
+      },
+      "note": "Одежда/обшивка поверх тела, тот же размер кадра, что у тела."
+    },
+    "clothes_human_2": {
+      "type": "sheet",
+      "frameWidth": 220,
+      "frameHeight": 300,
+      "frames": 2,
+      "placeholder": "clothes",
+      "args": {
+        "id": "human_2"
+      },
+      "note": "Одежда/обшивка поверх тела, тот же размер кадра, что у тела."
+    },
+    "clothes_android_0": {
+      "type": "sheet",
+      "frameWidth": 220,
+      "frameHeight": 300,
+      "frames": 2,
+      "placeholder": "clothes",
+      "args": {
+        "id": "android_0"
+      },
+      "note": "Одежда/обшивка поверх тела, тот же размер кадра, что у тела."
+    },
+    "clothes_robot_0": {
+      "type": "sheet",
+      "frameWidth": 220,
+      "frameHeight": 300,
+      "frames": 2,
+      "placeholder": "clothes",
+      "args": {
+        "id": "robot_0"
+      },
+      "note": "Одежда/обшивка поверх тела, тот же размер кадра, что у тела."
+    },
+    "head_human_0": {
+      "type": "sheet",
+      "frameWidth": 120,
+      "frameHeight": 120,
+      "frames": 2,
+      "placeholder": "head",
+      "args": {
+        "id": "human_0"
+      },
+      "note": "Голова: кадр 0 — молчит, кадр 1 — говорит."
+    },
+    "head_human_1": {
+      "type": "sheet",
+      "frameWidth": 120,
+      "frameHeight": 120,
+      "frames": 2,
+      "placeholder": "head",
+      "args": {
+        "id": "human_1"
+      },
+      "note": "Голова: кадр 0 — молчит, кадр 1 — говорит."
+    },
+    "head_human_2": {
+      "type": "sheet",
+      "frameWidth": 120,
+      "frameHeight": 120,
+      "frames": 2,
+      "placeholder": "head",
+      "args": {
+        "id": "human_2"
+      },
+      "note": "Голова: кадр 0 — молчит, кадр 1 — говорит."
+    },
+    "head_android_0": {
+      "type": "sheet",
+      "frameWidth": 120,
+      "frameHeight": 120,
+      "frames": 2,
+      "placeholder": "head",
+      "args": {
+        "id": "android_0"
+      },
+      "note": "Голова: кадр 0 — молчит, кадр 1 — говорит."
+    },
+    "head_android_1": {
+      "type": "sheet",
+      "frameWidth": 120,
+      "frameHeight": 120,
+      "frames": 2,
+      "placeholder": "head",
+      "args": {
+        "id": "android_1"
+      },
+      "note": "Голова: кадр 0 — молчит, кадр 1 — говорит."
+    },
+    "head_robot_0": {
+      "type": "sheet",
+      "frameWidth": 120,
+      "frameHeight": 120,
+      "frames": 2,
+      "placeholder": "head",
+      "args": {
+        "id": "robot_0"
+      },
+      "note": "Голова: кадр 0 — молчит, кадр 1 — говорит."
+    },
+    "head_robot_1": {
+      "type": "sheet",
+      "frameWidth": 120,
+      "frameHeight": 120,
+      "frames": 2,
+      "placeholder": "head",
+      "args": {
+        "id": "robot_1"
+      },
+      "note": "Голова: кадр 0 — молчит, кадр 1 — говорит."
+    }
+  }
+}

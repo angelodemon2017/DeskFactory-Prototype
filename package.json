@@ -1,0 +1,11 @@
+{
+  "name": "deskfactory-prototype",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Прототип: менеджер цеха за столом, людей постепенно заменяют андроиды и роботы (Phaser 3, без сборки)",
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "balance": "node tools/balance.mjs"
+  }
+}
