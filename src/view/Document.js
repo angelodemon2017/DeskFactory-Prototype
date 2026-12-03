@@ -1,17 +1,27 @@
-// ДОКУМЕНТ НА СТОЛЕ: бланк (картинка) + тексты полей. Таскается мышью, при наведении увеличивается.
+// ДОКУМЕНТ НА СТОЛЕ: бланк (картинка) + тексты полей + фото головы из того же спрайта персонажа.
+// Фото включается флагом photo в docTypes.js; рамка лица — characters.<id>.headRect в манифесте.
+// TODO(art): когда нарисуете бланки, подгоните ROW_Y0 / ROW_STEP / COL_* и PHOTO_X/Y под свою вёрстку.
 import { DOC_TYPES } from './docTypes.js';
+import { portraitKey } from './Portrait.js';
 import { fx } from './fx.js';
 
-const ROW_Y0 = -34;   // y первой строки (от центра документа)
+const ROW_Y0 = -34;
 const ROW_STEP = 28;
 const COL_LABEL = -112;
 const COL_VALUE = -22;
+const COL_LABEL_PHOTO = -28;
+const COL_VALUE_PHOTO = 42;
+// Фото слева, как в паспорте. Координаты от центра документа.
+const PHOTO_X = -88;
+const PHOTO_Y = 8;
+const PHOTO_SIZE = 64;
 
 export class Document extends Phaser.GameObjects.Container {
-  constructor(scene, x, y, type, data) {
+  constructor(scene, x, y, type, data, look) {
     super(scene, x, y);
     this.docType = type;
     const def = DOC_TYPES[type];
+    const hasPhoto = def.photo && look?.sprite;
     const bg = scene.add.image(0, 0, `doc_${type}`);
     const title = scene.add.text(0, -62, def.title, { fontFamily: 'sans-serif', fontSize: '15px', fontStyle: 'bold', color: '#ffffff' }).setOrigin(0.5);
     this.add([bg, title]);
@@ -19,9 +29,21 @@ export class Document extends Phaser.GameObjects.Container {
       const raw = field ? data[field] : undefined;
       const value = fmt ? fmt(raw) : String(raw);
       const y = ROW_Y0 + i * ROW_STEP;
-      this.add(scene.add.text(COL_LABEL, y, label, { fontFamily: 'sans-serif', fontSize: '12px', color: '#6b6250' }).setOrigin(0, 0.5));
-      this.add(scene.add.text(COL_VALUE, y, value, { fontFamily: 'sans-serif', fontSize: '16px', fontStyle: 'bold', color: '#1d1a12' }).setOrigin(0, 0.5));
+      const lx = hasPhoto ? COL_LABEL_PHOTO : COL_LABEL;
+      const vx = hasPhoto ? COL_VALUE_PHOTO : COL_VALUE;
+      this.add(scene.add.text(lx, y, label, { fontFamily: 'sans-serif', fontSize: '12px', color: '#6b6250' }).setOrigin(0, 0.5));
+      this.add(scene.add.text(vx, y, value, { fontFamily: 'sans-serif', fontSize: '15px', fontStyle: 'bold', color: '#1d1a12' }).setOrigin(0, 0.5));
     });
+    if (hasPhoto) {
+      const manifest = scene.registry.get('manifest');
+      const cdef = manifest.characters?.[look.sprite];
+      const key = cdef?.key || `char_${look.sprite}`;
+      if (scene.textures.exists(key)) {
+        const pkey = portraitKey(scene, key, cdef?.headRect, PHOTO_SIZE);
+        const photo = scene.add.image(PHOTO_X, PHOTO_Y, pkey);
+        this.add(photo);
+      }
+    }
     this.setSize(bg.width, bg.height);
     this.setInteractive({ draggable: true, useHandCursor: true });
     scene.input.setDraggable(this);

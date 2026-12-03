@@ -10,9 +10,8 @@ import { Document } from '../view/Document.js';
 import { Hud } from '../view/Hud.js';
 import { fx } from '../view/fx.js';
 
-const DEPTH = { desk: 10, docs: 100, buttons: 600, bubble: 700, stamp: 950, banner: 1500, overlay: 2000 };
-const DOC_SLOTS = { 3: [[400, 560], [650, 575], [900, 560]], 2: [[490, 565], [810, 565]] };
-const BUTTONS = { approve: [1160, 470], reject: [1160, 550], replace: [1160, 630] };
+// DEPTH / слоты / кнопки читаются из manifest.layout — править там, не здесь.
+const FALLBACK_DEPTH = { wall: 0, characters: 5, booth: 20, desk: 20, docs: 100, buttons: 600, bubble: 700, stamp: 950, banner: 1500, hud: 1600, overlay: 2000 };
 
 export class DeskScene extends Phaser.Scene {
   constructor() { super('Desk'); }
@@ -27,29 +26,38 @@ export class DeskScene extends Phaser.Scene {
     this.phase = 'rules';
     this.cameras.main.fadeIn(300, 0, 0, 0);
 
-    // --- сцена: фон, место посетителя, стол ---
-    this.add.image(0, 0, 'bg_room').setOrigin(0);
+    // --- сцена: стена -> персонажи -> будка с прозрачным окном ---
+    // TODO(art): координаты слоёв и точки персонажа — manifest.layout (depths, charSlot*, window).
     const layout = this.registry.get('manifest').layout;
+    this.layout = layout;
+    this.DEPTH = { ...FALLBACK_DEPTH, ...(layout.depths || {}) };
     this.slot = { x: layout.charSlotX, y: layout.charBottomY };
-    this.add.image(0, 380, 'desk_top').setOrigin(0).setDepth(DEPTH.desk);
+    const D = this.DEPTH;
+    if (this.textures.exists('bg_wall')) this.add.image(0, 0, 'bg_wall').setOrigin(0).setDepth(D.wall);
+    if (this.textures.exists('bg_booth')) {
+      this.add.image(0, 0, 'bg_booth').setOrigin(0).setDepth(D.booth);
+    } else {
+      this.add.image(0, 0, 'bg_room').setOrigin(0).setDepth(D.wall);
+      this.add.image(0, 380, 'desk_top').setOrigin(0).setDepth(D.desk);
+    }
 
     // --- интерфейс ---
     this.hud = new Hud(this, this.dayCfg);
     this.hud.update(s, this.queue.length, this.total);
     this.buttons = {};
+    const BUTTONS = layout.buttons || { approve: [1188, 500], reject: [1188, 575], replace: [1188, 650] };
     for (const [kind, [x, y]] of Object.entries(BUTTONS)) this.buttons[kind] = this.makeStampButton(kind, x, y);
-    this.lockedNote = this.add.text(1160, 600, '', { fontFamily: 'sans-serif', fontSize: '12px', color: '#d9c9a8' }).setOrigin(0.5).setDepth(DEPTH.buttons);
+    this.lockedNote = this.add.text(BUTTONS.replace[0], BUTTONS.replace[1] - 36, '', { fontFamily: 'sans-serif', fontSize: '12px', color: '#d9c9a8' }).setOrigin(0.5).setDepth(D.buttons);
 
-    this.rulebook = this.add.image(105, 560, 'rulebook').setDepth(DEPTH.docs).setInteractive({ useHandCursor: true });
-    this.rulebook.on('pointerover', () => this.rulebook.setScale(1.06));
-    this.rulebook.on('pointerout', () => this.rulebook.setScale(1));
-    this.rulebook.on('pointerdown', () => this.openRulebook());
+    // Книга на столе закрывала бы CRT, поэтому правила — кнопка в HUD + клавиша R.
+    const rulesBtn = this.add.text(200, 680, 'Правила  [R]', { fontFamily: 'sans-serif', fontSize: '16px', fontStyle: 'bold', color: '#ffd166' }).setOrigin(0.5).setDepth(D.hud + 2).setInteractive({ useHandCursor: true });
+    rulesBtn.on('pointerdown', () => this.openRulebook());
     this.input.keyboard.on('keydown-R', () => this.openRulebook());
     this.input.keyboard.on('keydown-A', () => this.decide('approve'));
     this.input.keyboard.on('keydown-D', () => this.decide('reject'));
 
-    this.banner = this.add.text(640, 100, '', { fontFamily: 'sans-serif', fontSize: '20px', fontStyle: 'bold', color: '#fff', align: 'center', wordWrap: { width: 900 }, padding: { x: 16, y: 8 } })
-      .setOrigin(0.5).setDepth(DEPTH.banner).setAlpha(0);
+    this.banner = this.add.text(740, 80, '', { fontFamily: 'sans-serif', fontSize: '20px', fontStyle: 'bold', color: '#fff', align: 'center', wordWrap: { width: 700 }, padding: { x: 16, y: 8 } })
+      .setOrigin(0.5).setDepth(D.banner).setAlpha(0);
 
     this.docs = [];
     this.setButtons(false);
@@ -58,9 +66,9 @@ export class DeskScene extends Phaser.Scene {
 
   // ---------- кнопки-штампы ----------
   makeStampButton(kind, x, y) {
-    const img = this.add.image(x, y, `stamp_${kind}`).setDepth(DEPTH.buttons).setInteractive({ useHandCursor: true });
-    img.on('pointerover', () => img.enabled && img.setScale(1.06));
-    img.on('pointerout', () => img.setScale(1));
+    const img = this.add.image(x, y, `stamp_${kind}`).setDepth(this.DEPTH.buttons).setScale(0.9).setInteractive({ useHandCursor: true });
+    img.on('pointerover', () => img.enabled && img.setScale(0.96));
+    img.on('pointerout', () => img.setScale(0.9));
     img.on('pointerdown', () => img.enabled && this.decide(kind));
     img.enabled = false;
     return img;
@@ -86,9 +94,9 @@ export class DeskScene extends Phaser.Scene {
     const state = this.state;
     const rules = activeRules(state.day);
     const items = [];
-    const dim = this.add.rectangle(640, 360, 1280, 720, 0x000000, 0.65).setDepth(DEPTH.overlay).setInteractive();
-    const panel = this.add.rectangle(640, 380, 860, 560, 0xf3ecd8).setStrokeStyle(4, 0x9b8d6c).setDepth(DEPTH.overlay + 1);
-    const t = (x, y, str, o) => this.add.text(x, y, str, { fontFamily: 'sans-serif', fontSize: '18px', color: '#1d1a12', ...o }).setDepth(DEPTH.overlay + 2);
+    const dim = this.add.rectangle(640, 360, 1280, 720, 0x000000, 0.65).setDepth(this.DEPTH.overlay).setInteractive();
+    const panel = this.add.rectangle(640, 380, 860, 560, 0xf3ecd8).setStrokeStyle(4, 0x9b8d6c).setDepth(this.DEPTH.overlay + 1);
+    const t = (x, y, str, o) => this.add.text(x, y, str, { fontFamily: 'sans-serif', fontSize: '18px', color: '#1d1a12', ...o }).setDepth(this.DEPTH.overlay + 2);
     items.push(dim, panel);
     items.push(t(640, 125, this.dayCfg.title, { fontSize: '26px', fontStyle: 'bold', color: '#7a2e2e' }).setOrigin(0.5));
     items.push(t(240, 160, this.dayCfg.memo, { fontSize: '16px', color: '#4a4332', wordWrap: { width: 800 } }));
@@ -116,7 +124,7 @@ export class DeskScene extends Phaser.Scene {
     this.visitor = this.queue.shift();
     this.phase = 'arriving';
     this.hud.update(this.state, this.queue.length + 1, this.total);
-    this.character = new Character(this, -200, this.slot.y, this.visitor.look).setDepth(5);
+    this.character = new Character(this, -220, this.slot.y, this.visitor.look).setDepth(this.DEPTH.characters);
     fx.visitorArrive(this, this.character, this.slot.x, () => {
       this.say(this.visitor.line);
       this.dealDocs();
@@ -126,21 +134,21 @@ export class DeskScene extends Phaser.Scene {
   }
 
   say(line) {
-    const x = this.slot.x + 130, y = 110 + 40;
+    const x = this.slot.x + 90, y = 160;
     const txt = this.add.text(0, 0, line, { fontFamily: 'sans-serif', fontSize: '17px', color: '#1d1a12', wordWrap: { width: 280 } }).setOrigin(0, 0.5);
     const w = txt.width + 28, h = txt.height + 22;
     const bg = this.add.rectangle(0, 0, w, h, 0xffffff).setStrokeStyle(3, 0x2b3340).setOrigin(0, 0.5);
     txt.setX(14);
-    this.bubble = this.add.container(x, y, [bg, txt]).setDepth(DEPTH.bubble);
+    this.bubble = this.add.container(x, y, [bg, txt]).setDepth(this.DEPTH.bubble);
     this.character.talk(Math.min(2200, line.length * 60));
   }
 
   dealDocs() {
     const entries = Object.entries(this.visitor.docs);
-    const slots = DOC_SLOTS[entries.length];
-    this.topDepth = DEPTH.docs;
+    const slots = (this.layout.docSlots || {})[String(entries.length)] || [[540, 590], [800, 600], [900, 575]];
+    this.topDepth = this.DEPTH.docs;
     this.docs = entries.map(([type, data], i) => {
-      const d = new Document(this, this.slot.x, 440, type, data);
+      const d = new Document(this, this.slot.x, 440, type, data, this.visitor.look);
       d.setScale(0.3).setAlpha(0);
       d.baseDepth = this.topDepth++;
       d.setDepth(d.baseDepth);
@@ -159,7 +167,7 @@ export class DeskScene extends Phaser.Scene {
     const v = this.visitor;
     const o = decide(this.state, v, kind);
     this.hud.update(this.state, this.queue.length, this.total);
-    const mark = fx.stamp(this, kind, 650, 560);
+    const mark = fx.stamp(this, kind, 720, 600);
     fx.decisionResult(this, o.ok);
     this.showBanner(o);
     this.bubble?.destroy();
