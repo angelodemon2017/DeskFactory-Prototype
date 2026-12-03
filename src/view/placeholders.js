@@ -179,6 +179,40 @@ export const DRAWERS = {
       ctx.fillStyle = '#2a2f36'; for (let k = 0; k < 4; k++) ctx.fillRect(38 + k * 11, talk ? 78 : 72, 6, talk ? 20 : 14);
     }
   },
+
+  bgBooth(ctx, w, h) {
+    // Заглушка будки: непрозрачная рама, прозрачное окно в тех же координатах, что у арта.
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = '#6d7578';
+    ctx.fillRect(0, 0, w, h);
+    ctx.clearRect(456, 107, 571, 332);
+    ctx.fillStyle = '#c5c0b0';
+    ctx.fillRect(0, 470, w, 250);
+    text(ctx, 'будка (заглушка)', 200, 600, 16, '#333');
+  },
+  bgWall(ctx, w, h) {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#3a4246'); g.addColorStop(1, '#1e2224');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#5a6266'; ctx.lineWidth = 3;
+    for (let x = 80; x < w; x += 240) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 560); ctx.stroke(); }
+    ctx.fillStyle = '#c49628';
+    for (let x = 0; x < w; x += 40) ctx.fillRect(x, 560, 20, 24);
+    ctx.fillStyle = '#111';
+    for (let x = 20; x < w; x += 40) ctx.fillRect(x, 560, 20, 24);
+  },
+  charBody(ctx, w, h, i, spec, key) {
+    const id = (spec.args && spec.args.id) || key;
+    const col = { android: '#7aa0aa', robot: '#c07030', human_woman: '#c9a07a', human_man: '#8d6a4a', cyborg: '#6a6a80' }[id] || '#888';
+    ctx.clearRect(0, 0, w, h);
+    // грубый силуэт, чтобы сразу было видно «здесь будет спрайт»
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.ellipse(w/2, 90, 36, 44, 0, 0, Math.PI*2); ctx.fill();
+    rr(ctx, w/2-40, 130, 80, 200, 16, col);
+    rr(ctx, w/2-70, 150, 28, 140, 10, col); rr(ctx, w/2+42, 150, 28, 140, 10, col);
+    rr(ctx, w/2-36, 320, 28, 230, 10, col); rr(ctx, w/2+8, 320, 28, 230, 10, col);
+    text(ctx, id, w/2, h-16, 14, '#fff');
+  },
   generic(ctx, w, h, i, spec, key) {
     rr(ctx, 1, 1, w - 2, h - 2, 4, '#ff00ff55', '#ff00ff', 2);
     text(ctx, key, w / 2, h / 2, 14, '#fff');

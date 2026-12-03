@@ -1,7 +1,9 @@
 // ГЕНЕРАЦИЯ ПОСЕТИТЕЛЕЙ. Чистая логика.
 // Посетитель: { kind: 'human'|'android'|'robot'|'request', look, docs, line }
 //   kind 'request' — уже работающий человек с просьбой о прибавке.
-//   look = { kind, head, clothes } — ключи слоёв для view/Character.js
+//   look = { kind, sprite, head, clothes }
+//     sprite — id из manifest.characters (цельный арт);
+//     head/clothes — запасные слои, если PNG ещё нет.
 //   docs = { <тип документа>: { поля } }, типы описаны в view/docTypes.js
 import { TODAY, DAYS, activeRules, ROBOT_MODELS } from './rules.js';
 import { makeRng } from './rng.js';
@@ -33,6 +35,19 @@ const LINES = {
 
 const pad = (n, w) => String(n).padStart(w, '0');
 
+// Какой цельный спрайт дать этому типу. Киборг ходит как андроид (см. characters.cyborg.kinds).
+function pickSprite(rand, kind) {
+  if (kind === 'robot') return 'robot';
+  if (kind === 'android') return rand.chance(0.4) ? 'cyborg' : 'android';
+  return rand.chance(0.5) ? 'human_woman' : 'human_man';
+}
+function lookFor(rand, kind) {
+  const layer = kind === 'request' ? 'human' : kind;
+  const head = layer === 'human' ? `human_${rand.int(0, 2)}` : layer === 'android' ? `android_${rand.int(0, 1)}` : `robot_${rand.int(0, 1)}`;
+  const clothes = layer === 'human' ? `human_${rand.int(0, 2)}` : layer === 'android' ? 'android_0' : 'robot_0';
+  return { kind: layer, sprite: pickSprite(rand, kind), head, clothes };
+}
+
 function baseHuman(rand, day, kind) {
   const name = `${rand.pick(FIRST)} ${rand.pick(LAST)}`;
   const today = TODAY(day);
@@ -45,8 +60,7 @@ function baseHuman(rand, day, kind) {
     docs.statement = { name, ask: 'Повышение +20%' };
     docs.timesheet = { name, absent: rand.int(0, 1) };
   }
-  const look = { kind: 'human', head: `human_${rand.int(0, 2)}`, clothes: `human_${rand.int(0, 2)}` };
-  return { docs, look };
+  return { docs, look: lookFor(rand, kind) };
 }
 
 function baseAndroid(rand, day) {
@@ -60,7 +74,7 @@ function baseAndroid(rand, day) {
       order: { model, serial, price: 120 },
       cert: { until: today + rand.int(0, 5), firmware: (rand.int(minFw, 34) / 10).toFixed(1) },
     },
-    look: { kind: 'android', head: `android_${rand.int(0, 1)}`, clothes: 'android_0' },
+    look: lookFor(rand, 'android'),
   };
 }
 
@@ -73,7 +87,7 @@ function baseRobot(rand, day) {
       order: { model, price: 200 },
       cert: { until: today + rand.int(0, 5) },
     },
-    look: { kind: 'robot', head: `robot_${rand.int(0, 1)}`, clothes: 'robot_0' },
+    look: lookFor(rand, 'robot'),
   };
 }
 
