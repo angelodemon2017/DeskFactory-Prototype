@@ -1,6 +1,7 @@
 // ИТОГИ ДНЯ / ФИНАЛ. TODO(art): оформить лист, добавить подписи, печать совета директоров.
 import { verdict } from '../game/engine.js';
 import { LAST_DAY } from '../game/rules.js';
+import { attachFullscreenButton } from '../view/FullscreenButton.js';
 
 export class SummaryScene extends Phaser.Scene {
   constructor() { super('Summary'); }
@@ -49,5 +50,6 @@ export class SummaryScene extends Phaser.Scene {
     btn.once('pointerdown', next);
     this.input.keyboard.once('keydown-ENTER', next);
     this.input.keyboard.once('keydown-SPACE', next);
+    attachFullscreenButton(this);
   }
 }

@@ -12,7 +12,11 @@ const game = new Phaser.Game({
   width: W,
   height: H,
   backgroundColor: '#12161c',
-  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+  scale: {
+    mode: Phaser.Scale.FIT,
+    autoCenter: Phaser.Scale.CENTER_BOTH,
+    fullscreenTarget: document.documentElement,
+  },
   scene: [BootScene, MenuScene, DeskScene, SummaryScene],
 });
 window.__game = game; // для отладки и автотестов

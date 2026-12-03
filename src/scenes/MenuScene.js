@@ -1,5 +1,6 @@
 import { Character } from '../view/Character.js';
 import { newState } from '../game/engine.js';
+import { attachFullscreenButton } from '../view/FullscreenButton.js';
 
 export class MenuScene extends Phaser.Scene {
   constructor() { super('Menu'); }
@@ -26,5 +27,6 @@ export class MenuScene extends Phaser.Scene {
     start.on('pointerdown', go);
     this.input.keyboard.once('keydown-ENTER', go);
     this.input.keyboard.once('keydown-SPACE', go);
+    attachFullscreenButton(this);
   }
 }
