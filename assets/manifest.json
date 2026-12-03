@@ -1,12 +1,74 @@
 {
   "version": 1,
   "basePath": "assets/img/",
-  "note": "Ключ = имя файла: assets/img/<ключ>.png. Нет файла — рисуется заглушка. См. ASSETS.md",
+  "note": "Ключ = имя файла: assets/img/<ключ>.png. Нет файла — рисуется заглушка. Персонажи и слои будки — см. characters и layout. См. ASSETS.md",
   "layout": {
-    "charSlotX": 640,
-    "charBottomY": 470,
+    "charSlotX": 741,
+    "charBottomY": 455,
+    "charScale": 0.55,
     "headOffsetX": 0,
-    "headOffsetY": -240
+    "headOffsetY": -240,
+    "depths": {
+      "wall": 0,
+      "characters": 5,
+      "booth": 20,
+      "desk": 20,
+      "docs": 100,
+      "buttons": 600,
+      "bubble": 700,
+      "stamp": 950,
+      "banner": 1500,
+      "hud": 1600,
+      "overlay": 2000,
+      "note": "Порядок: стена -> персонажи (видны в окне) -> будка с прозрачным окном -> UI. Править только здесь, сцены читают эти числа."
+    },
+    "window": {
+      "x": 456,
+      "y": 107,
+      "w": 571,
+      "h": 332,
+      "note": "Приблизительный прямоугольник окна в 1280×720. Вырез уже в альфе bg_booth, это поле — только чтобы понимать, куда ставить персонажа."
+    },
+    "docSlots": {
+      "2": [
+        [
+          540,
+          590
+        ],
+        [
+          800,
+          600
+        ]
+      ],
+      "3": [
+        [
+          500,
+          575
+        ],
+        [
+          700,
+          600
+        ],
+        [
+          900,
+          575
+        ]
+      ]
+    },
+    "buttons": {
+      "approve": [
+        820,
+        680
+      ],
+      "reject": [
+        1000,
+        680
+      ],
+      "replace": [
+        1180,
+        680
+      ]
+    }
   },
   "assets": {
     "bg_room": {
@@ -14,14 +76,14 @@
       "width": 1280,
       "height": 720,
       "placeholder": "bgRoom",
-      "note": "Фон: стена цеха/окно приёма. Нижняя часть закрыта столом."
+      "note": "Запасной фон, если нет bg_booth."
     },
     "desk_top": {
       "type": "image",
       "width": 1280,
       "height": 340,
       "placeholder": "deskTop",
-      "note": "Стол (рисуется с y=380 поверх ног персонажа). Справа — панель кнопок, слева — место для книги правил."
+      "note": "Запасной стол, если нет bg_booth."
     },
     "rulebook": {
       "type": "image",
@@ -329,6 +391,116 @@
         "id": "robot_1"
       },
       "note": "Голова: кадр 0 — молчит, кадр 1 — говорит."
+    },
+    "bg_booth": {
+      "type": "image",
+      "width": 1280,
+      "height": 720,
+      "placeholder": "bgBooth",
+      "note": "Передний план будки (CRT, стол, сканер, рама). Окно уже с прозрачной альфой — за ним видны стена и персонажи."
+    },
+    "bg_wall": {
+      "type": "image",
+      "width": 1280,
+      "height": 720,
+      "placeholder": "bgWall",
+      "note": "Задняя стена коридора. Рисуется глубже персонажей. Можно заменить своим PNG того же размера."
+    },
+    "char_android": {
+      "type": "image",
+      "width": 202,
+      "height": 577,
+      "placeholder": "charBody",
+      "args": {
+        "id": "android"
+      },
+      "note": "Цельный спрайт андроида (серо-голубой). Один кадр, походка — покачивание в коде."
+    },
+    "char_robot": {
+      "type": "image",
+      "width": 202,
+      "height": 577,
+      "placeholder": "charBody",
+      "args": {
+        "id": "robot"
+      },
+      "note": "Цельный спрайт промышленного робота. Положите PNG сюда — заглушка уйдёт сама."
+    },
+    "char_human_woman": {
+      "type": "image",
+      "width": 202,
+      "height": 577,
+      "placeholder": "charBody",
+      "args": {
+        "id": "human_woman"
+      },
+      "note": "Цельный спрайт женщины-техника. Положите PNG сюда."
+    },
+    "char_human_man": {
+      "type": "image",
+      "width": 202,
+      "height": 577,
+      "placeholder": "charBody",
+      "args": {
+        "id": "human_man"
+      },
+      "note": "Цельный спрайт бородатого мужчины. Положите PNG сюда."
+    },
+    "char_cyborg": {
+      "type": "image",
+      "width": 202,
+      "height": 577,
+      "placeholder": "charBody",
+      "args": {
+        "id": "cyborg"
+      },
+      "note": "Цельный спрайт киборга в плаще. Положите PNG сюда."
     }
-  }
+  },
+  "characters": {
+    "android": {
+      "key": "char_android",
+      "kinds": [
+        "android"
+      ],
+      "headRect": {
+        "x": 52,
+        "y": 2,
+        "w": 80,
+        "h": 105
+      }
+    },
+    "robot": {
+      "key": "char_robot",
+      "kinds": [
+        "robot"
+      ],
+      "headRect": null
+    },
+    "human_woman": {
+      "key": "char_human_woman",
+      "kinds": [
+        "human",
+        "request"
+      ],
+      "headRect": null
+    },
+    "human_man": {
+      "key": "char_human_man",
+      "kinds": [
+        "human",
+        "request"
+      ],
+      "headRect": null
+    },
+    "cyborg": {
+      "key": "char_cyborg",
+      "kinds": [
+        "android"
+      ],
+      "headRect": null,
+      "note": "Киборг ходит как андроид по правилам. Если захотите отдельный тип — поменяйте kinds."
+    }
+  },
+  "charactersNote": "id спрайта = ключ в assets (char_<id>). headRect — прямоугольник лица/головы в координатах исходного PNG (не масштаба сцены). Если null или поле пропущено, берётся верхние ~22% непрозрачной области. Фото в документах рисуется из ТОЙ ЖЕ текстуры через эту маску, отдельный файл не нужен."
 }
