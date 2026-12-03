@@ -19,6 +19,16 @@ function text(ctx, s, x, y, size, color, align = 'center', weight = '700') {
   ctx.fillText(s, x, y);
 }
 
+
+function poly(ctx, pts, fill, stroke, lw = 2) {
+  ctx.beginPath();
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+  ctx.closePath();
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+}
+
 const SKIN = ['#f1c9a5', '#c98f66', '#8d5a3b'];
 const HAIR = ['#3b2a20', '#d8b25a', '#1c1c1c'];
 
@@ -202,20 +212,129 @@ export const DRAWERS = {
     for (let x = 20; x < w; x += 40) ctx.fillRect(x, 560, 20, 24);
   },
   charBody(ctx, w, h, i, spec, key) {
-    const id = (spec.args && spec.args.id) || key;
-    const col = { android: '#7aa0aa', robot: '#c07030', human_woman: '#c9a07a', human_man: '#8d6a4a', cyborg: '#6a6a80' }[id] || '#888';
+    // Заглушки под 4 ещё не приложенных спрайта: разные силуэты и цвета, чтобы не путать типы.
+    // Когда появится assets/img/char_<id>.png, этот рисунок не используется.
+    const id = String((spec.args && spec.args.id) || key || '').replace(/^char_/, '');
     ctx.clearRect(0, 0, w, h);
-    // грубый силуэт, чтобы сразу было видно «здесь будет спрайт»
-    ctx.fillStyle = col;
-    ctx.beginPath(); ctx.ellipse(w/2, 90, 36, 44, 0, 0, Math.PI*2); ctx.fill();
-    rr(ctx, w/2-40, 130, 80, 200, 16, col);
-    rr(ctx, w/2-70, 150, 28, 140, 10, col); rr(ctx, w/2+42, 150, 28, 140, 10, col);
-    rr(ctx, w/2-36, 320, 28, 230, 10, col); rr(ctx, w/2+8, 320, 28, 230, 10, col);
-    text(ctx, id, w/2, h-16, 14, '#fff');
+    const draw = CHAR_PLACEHOLDERS[id] || CHAR_PLACEHOLDERS.human_man;
+    draw(ctx);
   },
   generic(ctx, w, h, i, spec, key) {
     rr(ctx, 1, 1, w - 2, h - 2, 4, '#ff00ff55', '#ff00ff', 2);
     text(ctx, key, w / 2, h / 2, 14, '#fff');
+  },
+};
+
+
+// Процедурные заглушки персонажей (канва 202×577, как у андроида). Только верхняя половина видна в окне.
+const CHAR_PLACEHOLDERS = {
+  human_woman(ctx) {
+    const skin = '#e6b594', hair = '#2a1a12', vest = '#1f6f7a', shirt = '#d8d2c8', pants = '#2c3a42';
+    rr(ctx, 68, 300, 28, 260, 8, pants, '#1a2428');
+    rr(ctx, 108, 300, 28, 260, 8, pants, '#1a2428');
+    rr(ctx, 62, 545, 38, 30, 4, '#1a1a1a');
+    rr(ctx, 104, 545, 38, 30, 4, '#1a1a1a');
+    rr(ctx, 58, 145, 88, 170, 16, vest, '#14494f');
+    rr(ctx, 72, 150, 60, 80, 8, shirt);
+    rr(ctx, 60, 295, 84, 23, 3, '#c9a24a', '#6a5418', 1);
+    rr(ctx, 28, 155, 34, 125, 10, shirt, '#b5afa6');
+    rr(ctx, 142, 155, 34, 95, 10, shirt, '#b5afa6');
+    circ(ctx, 42, 284, 16, skin, '#c49274');
+    circ(ctx, 166, 257, 16, skin, '#c49274');
+    rr(ctx, 150, 220, 46, 70, 4, '#1c1c1e', '#0a0a0a');
+    rr(ctx, 155, 226, 36, 50, 2, '#7ec8e8');
+    rr(ctx, 90, 128, 24, 27, 4, skin);
+    circ(ctx, 102, 80, 38, skin, '#c49274');
+    // хвост и чёлка
+    ctx.beginPath(); ctx.ellipse(148, 135, 20, 65, 0, 0, Math.PI * 2); ctx.fillStyle = hair; ctx.fill();
+    poly(ctx, [[70, 50], [64, 28], [100, 22], [140, 30], [138, 70], [70, 70]], hair);
+    circ(ctx, 90, 74, 6, '#2a1a12'); circ(ctx, 120, 74, 6, '#2a1a12');
+    ctx.beginPath(); ctx.arc(104, 100, 14, 0.15 * Math.PI, 0.85 * Math.PI); ctx.strokeStyle = '#8a4a40'; ctx.lineWidth = 2; ctx.stroke();
+    rr(ctx, 78, 150, 14, 150, 2, '#14494f');
+    rr(ctx, 112, 150, 14, 150, 2, '#14494f');
+  },
+  human_man(ctx) {
+    const skin = '#c48a5c', hair = '#1c120c', jacket = '#b4531e', pants = '#3a332c';
+    rr(ctx, 66, 305, 32, 255, 8, pants, '#2a241e');
+    rr(ctx, 106, 305, 32, 255, 8, pants, '#2a241e');
+    rr(ctx, 58, 548, 46, 28, 4, '#2a2018');
+    rr(ctx, 100, 548, 46, 28, 4, '#2a2018');
+    rr(ctx, 50, 148, 104, 172, 14, jacket, '#7a3410');
+    poly(ctx, [[100, 155], [118, 155], [108, 250]], '#f0e6d0');
+    rr(ctx, 96, 200, 16, 60, 2, '#2a1a10');
+    rr(ctx, 18, 158, 38, 142, 12, jacket, '#7a3410');
+    rr(ctx, 148, 158, 38, 122, 12, jacket, '#7a3410');
+    circ(ctx, 37, 309, 20, skin, '#a07048');
+    circ(ctx, 169, 289, 20, skin, '#a07048');
+    // кабель
+    ctx.strokeStyle = '#1a1a1a'; ctx.lineWidth = 3;
+    for (const r of [14, 10, 6]) { ctx.beginPath(); ctx.arc(28, 300, r, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(20, 310); ctx.lineTo(10, 400); ctx.lineTo(16, 500); ctx.lineWidth = 4; ctx.stroke();
+    rr(ctx, 88, 128, 28, 32, 4, skin);
+    circ(ctx, 102, 77, 44, skin, '#a07048');
+    poly(ctx, [[60, 60], [58, 30], [80, 16], [122, 16], [146, 32], [144, 62], [60, 62]], hair);
+    // борода
+    ctx.beginPath(); ctx.ellipse(102, 124, 31, 24, 0, 0, Math.PI * 2); ctx.fillStyle = hair; ctx.fill();
+    ctx.beginPath(); ctx.arc(102, 90, 38, 0.05 * Math.PI, 0.95 * Math.PI); ctx.fillStyle = hair; ctx.fill();
+    circ(ctx, 87, 71, 7, '#f5e6d6'); circ(ctx, 119, 71, 7, '#f5e6d6');
+    circ(ctx, 87, 71, 3, '#1c120c'); circ(ctx, 119, 71, 3, '#1c120c');
+    ctx.strokeStyle = hair; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(78, 62); ctx.lineTo(96, 60); ctx.moveTo(110, 60); ctx.lineTo(128, 62); ctx.stroke();
+  },
+  robot(ctx) {
+    const body = '#6d747c', dark = '#2c3036', light = '#9aa3ac', visor = '#e8c04a', accent = '#c45c20';
+    rr(ctx, 64, 330, 32, 190, 4, body, dark, 3);
+    rr(ctx, 108, 330, 32, 190, 4, body, dark, 3);
+    rr(ctx, 58, 515, 44, 40, 4, dark, '#111');
+    rr(ctx, 102, 515, 44, 40, 4, dark, '#111');
+    rr(ctx, 58, 300, 88, 45, 4, body, dark, 3);
+    rr(ctx, 54, 150, 96, 155, 6, body, dark, 3);
+    rr(ctx, 68, 168, 68, 82, 4, light, dark);
+    [[74, 176], [128, 176], [74, 238], [128, 238], [102, 206]].forEach(([x, y]) => circ(ctx, x, y, 4, dark));
+    circ(ctx, 95, 267, 7, '#3dca6a'); circ(ctx, 117, 267, 7, accent);
+    rr(ctx, 18, 160, 36, 120, 4, body, dark, 3);
+    rr(ctx, 16, 275, 40, 35, 4, light, dark);
+    rr(ctx, 150, 160, 36, 90, 4, body, dark, 3);
+    rr(ctx, 148, 245, 42, 30, 4, dark);
+    poly(ctx, [[150, 275], [146, 340], [158, 340], [162, 275]], light, dark);
+    poly(ctx, [[176, 275], [180, 340], [192, 340], [188, 275]], light, dark);
+    rr(ctx, 86, 128, 32, 27, 3, dark, '#111');
+    rr(ctx, 58, 18, 88, 112, 6, body, dark, 3);
+    rr(ctx, 68, 48, 68, 40, 4, '#111');
+    rr(ctx, 72, 52, 60, 32, 3, visor);
+    ctx.strokeStyle = dark; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(102, 18); ctx.lineTo(102, 2); ctx.stroke();
+    circ(ctx, 102, 7, 8, accent);
+    circ(ctx, 58, 66, 6, light, dark);
+    circ(ctx, 146, 66, 6, light, dark);
+  },
+  cyborg(ctx) {
+    const skin = '#d2a07a', hair = '#1a1a1a', coat = '#1c2230', metal = '#8a97a4', glow = '#4de1ff';
+    rr(ctx, 70, 330, 28, 230, 8, '#151820');
+    rr(ctx, 108, 330, 28, 230, 8, '#151820');
+    rr(ctx, 64, 550, 38, 26, 4, '#0a0a0a');
+    rr(ctx, 104, 550, 40, 26, 4, '#0a0a0a');
+    poly(ctx, [[40, 150], [50, 145], [154, 145], [168, 150], [186, 560], [150, 560], [130, 330], [74, 330], [54, 560], [16, 560]], coat);
+    ctx.strokeStyle = '#0e1218'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(102, 150); ctx.lineTo(90, 560); ctx.stroke();
+    rr(ctx, 80, 150, 44, 130, 4, '#2a3344');
+    rr(ctx, 24, 155, 34, 145, 10, coat);
+    circ(ctx, 40, 309, 17, skin, '#b88464');
+    rr(ctx, 146, 155, 34, 95, 6, metal, '#2c3036');
+    rr(ctx, 150, 248, 28, 62, 4, '#5a646e', '#2c3036');
+    [152, 160, 168, 174].forEach((x) => { ctx.fillStyle = metal; ctx.strokeStyle = '#2c3036'; ctx.lineWidth = 1; ctx.fillRect(x, 308, 5, 30); ctx.strokeRect(x, 308, 5, 30); });
+    circ(ctx, 164, 206, 6, glow);
+    rr(ctx, 90, 126, 24, 29, 3, skin);
+    circ(ctx, 102, 75, 40, skin, '#b88464');
+    ctx.beginPath(); ctx.ellipse(102, 40, 40, 28, 0, Math.PI, 0); ctx.fillStyle = hair; ctx.fill();
+    poly(ctx, [[62, 50], [62, 24], [100, 14], [140, 24], [140, 50]], hair);
+    // металлическая половина лица (слева)
+    poly(ctx, [[62, 40], [62, 24], [102, 24], [102, 110], [70, 118], [62, 100]], metal);
+    circ(ctx, 88, 70, 10, '#0a0a0a'); circ(ctx, 88, 70, 6, glow);
+    circ(ctx, 119, 69, 7, '#f5e6d6', '#2a1a12'); circ(ctx, 119, 69, 3, '#1a1a1a');
+    ctx.strokeStyle = '#c0c8d0'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(88, 70, 14, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(122, 70, 14, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(102, 68); ctx.lineTo(108, 68); ctx.moveTo(74, 68); ctx.lineTo(64, 64); ctx.moveTo(136, 68); ctx.lineTo(144, 64); ctx.stroke();
+    ctx.beginPath(); ctx.arc(110, 101, 14, 0.15 * Math.PI, 0.85 * Math.PI); ctx.strokeStyle = '#8a4a40'; ctx.lineWidth = 2; ctx.stroke();
   },
 };
 

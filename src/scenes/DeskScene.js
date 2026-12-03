@@ -134,7 +134,7 @@ export class DeskScene extends Phaser.Scene {
   }
 
   say(line) {
-    const x = this.slot.x + 90, y = 160;
+    const x = this.layout.bubbleX ?? (this.slot.x + (this.layout.bubbleOffsetX ?? 160)), y = this.layout.bubbleY ?? 145;
     const txt = this.add.text(0, 0, line, { fontFamily: 'sans-serif', fontSize: '17px', color: '#1d1a12', wordWrap: { width: 280 } }).setOrigin(0, 0.5);
     const w = txt.width + 28, h = txt.height + 22;
     const bg = this.add.rectangle(0, 0, w, h, 0xffffff).setStrokeStyle(3, 0x2b3340).setOrigin(0, 0.5);
