@@ -9,6 +9,9 @@ import { Character } from '../view/Character.js';
 import { Document } from '../view/Document.js';
 import { Hud } from '../view/Hud.js';
 import { fx } from '../view/fx.js';
+import { attachFullscreenButton } from '../view/FullscreenButton.js';
+import { Monitor } from '../view/Monitor.js';
+import { THEME } from '../view/theme.js';
 
 // DEPTH / слоты / кнопки читаются из manifest.layout — править там, не здесь.
 const FALLBACK_DEPTH = { wall: 0, characters: 5, booth: 20, desk: 20, docs: 100, buttons: 600, bubble: 700, stamp: 950, banner: 1500, hud: 1600, overlay: 2000 };
@@ -49,10 +52,8 @@ export class DeskScene extends Phaser.Scene {
     for (const [kind, [x, y]] of Object.entries(BUTTONS)) this.buttons[kind] = this.makeStampButton(kind, x, y);
     this.lockedNote = this.add.text(BUTTONS.replace[0], BUTTONS.replace[1] - 36, '', { fontFamily: 'sans-serif', fontSize: '12px', color: '#d9c9a8' }).setOrigin(0.5).setDepth(D.buttons);
 
-    // Книга на столе закрывала бы CRT, поэтому правила — кнопка в HUD + клавиша R.
-    const rulesBtn = this.add.text(200, 680, 'Правила  [R]', { fontFamily: 'sans-serif', fontSize: '16px', fontStyle: 'bold', color: '#ffd166' }).setOrigin(0.5).setDepth(D.hud + 2).setInteractive({ useHandCursor: true });
-    rulesBtn.on('pointerdown', () => this.openRulebook());
-    this.input.keyboard.on('keydown-R', () => this.openRulebook());
+    // Правила дня — на CRT слева (см. layout.monitor). Клавиша R листает экран.
+    this.monitor = new Monitor(this, this.dayCfg, s, this.total);
     this.input.keyboard.on('keydown-A', () => this.decide('approve'));
     this.input.keyboard.on('keydown-D', () => this.decide('reject'));
 
@@ -61,7 +62,8 @@ export class DeskScene extends Phaser.Scene {
 
     this.docs = [];
     this.setButtons(false);
-    this.openRulebook(() => this.nextVisitor());
+    attachFullscreenButton(this);
+    this.nextVisitor();
   }
 
   // ---------- кнопки-штампы ----------
@@ -86,37 +88,6 @@ export class DeskScene extends Phaser.Scene {
     this.lockedNote.setText(on && v?.kind === 'request' && !canReplace(this.state, v) ? 'откроется с дня 2' : '');
   }
 
-  // ---------- правила дня ----------
-  openRulebook(then) {
-    if (this.rulesOpen) return;
-    if (this.phase === 'resolving') return;
-    this.rulesOpen = true;
-    const state = this.state;
-    const rules = activeRules(state.day);
-    const items = [];
-    const dim = this.add.rectangle(640, 360, 1280, 720, 0x000000, 0.65).setDepth(this.DEPTH.overlay).setInteractive();
-    const panel = this.add.rectangle(640, 380, 860, 560, 0xf3ecd8).setStrokeStyle(4, 0x9b8d6c).setDepth(this.DEPTH.overlay + 1);
-    const t = (x, y, str, o) => this.add.text(x, y, str, { fontFamily: 'sans-serif', fontSize: '18px', color: '#1d1a12', ...o }).setDepth(this.DEPTH.overlay + 2);
-    items.push(dim, panel);
-    items.push(t(640, 125, this.dayCfg.title, { fontSize: '26px', fontStyle: 'bold', color: '#7a2e2e' }).setOrigin(0.5));
-    items.push(t(240, 160, this.dayCfg.memo, { fontSize: '16px', color: '#4a4332', wordWrap: { width: 800 } }));
-    items.push(t(240, 235, `План выпуска: ${this.dayCfg.quota}.   Посетителей: ${this.total}.`, { fontStyle: 'bold' }));
-    items.push(t(240, 268, 'ПРАВИЛА (одобрять можно, только если ничего не нарушено):', { fontSize: '15px', color: '#6b6250' }));
-    let y = 296;
-    rules.forEach((r) => {
-      const label = t(240, y, `•  ${r.text}`, { fontSize: '17px', wordWrap: { width: 800 } });
-      items.push(label); y += label.height + 8;
-    });
-    if (this.dayCfg.howTo) items.push(t(240, 575, this.dayCfg.howTo, { fontSize: '14px', color: '#6b6250', wordWrap: { width: 800 } }));
-    items.push(t(640, 640, '[ нажмите, чтобы закрыть ]', { fontSize: '16px', color: '#7a2e2e', fontStyle: 'bold' }).setOrigin(0.5));
-    const close = () => {
-      items.forEach((i) => i.destroy());
-      this.rulesOpen = false;
-      then?.();
-    };
-    dim.once('pointerdown', close);
-    panel.setInteractive().once('pointerdown', close);
-  }
 
   // ---------- очередь ----------
   nextVisitor() {
@@ -124,6 +95,7 @@ export class DeskScene extends Phaser.Scene {
     this.visitor = this.queue.shift();
     this.phase = 'arriving';
     this.hud.update(this.state, this.queue.length + 1, this.total);
+    this.monitor.update(this.state, this.queue.length + 1, this.total);
     this.character = new Character(this, -220, this.slot.y, this.visitor.look).setDepth(this.DEPTH.characters);
     fx.visitorArrive(this, this.character, this.slot.x, () => {
       this.say(this.visitor.line);
@@ -135,11 +107,27 @@ export class DeskScene extends Phaser.Scene {
 
   say(line) {
     const x = this.layout.bubbleX ?? (this.slot.x + (this.layout.bubbleOffsetX ?? 160)), y = this.layout.bubbleY ?? 145;
-    const txt = this.add.text(0, 0, line, { fontFamily: 'sans-serif', fontSize: '17px', color: '#1d1a12', wordWrap: { width: 280 } }).setOrigin(0, 0.5);
+    const txt = this.add.text(0, 0, line, { fontFamily: THEME.fontDoc, fontSize: '16px', color: THEME.ink, wordWrap: { width: 280 } }).setOrigin(0, 0.5);
     const w = txt.width + 28, h = txt.height + 22;
-    const bg = this.add.rectangle(0, 0, w, h, 0xffffff).setStrokeStyle(3, 0x2b3340).setOrigin(0, 0.5);
+    const paper = this.add.graphics();
+    paper.fillStyle(0xe4d2ae, 1);
+    paper.lineStyle(3, 0x4a3a28, 1);
+    paper.fillRoundedRect(0, -h / 2, w, h, 3);
+    paper.strokeRoundedRect(0, -h / 2, w, h, 3);
+    paper.lineStyle(1, 0xb89a5a, 0.7);
+    paper.strokeRoundedRect(3, -h / 2 + 3, w - 6, h - 6, 2);
+    // хвостик к персонажу
+    paper.fillStyle(0xe4d2ae, 1);
+    paper.lineStyle(3, 0x4a3a28, 1);
+    paper.beginPath();
+    paper.moveTo(8, h / 2 - 2);
+    paper.lineTo(2, h / 2 + 12);
+    paper.lineTo(28, h / 2 - 2);
+    paper.closePath();
+    paper.fillPath();
+    paper.strokePath();
     txt.setX(14);
-    this.bubble = this.add.container(x, y, [bg, txt]).setDepth(this.DEPTH.bubble);
+    this.bubble = this.add.container(x, y, [paper, txt]).setDepth(this.DEPTH.bubble);
     this.character.talk(Math.min(2200, line.length * 60));
   }
 
@@ -160,13 +148,14 @@ export class DeskScene extends Phaser.Scene {
 
   // ---------- решение ----------
   decide(kind) {
-    if (this.phase !== 'deciding' || this.rulesOpen) return;
+    if (this.phase !== 'deciding') return;
     if (!this.buttons[kind].enabled) return;
     this.phase = 'resolving';
     this.setButtons(false);
     const v = this.visitor;
     const o = decide(this.state, v, kind);
     this.hud.update(this.state, this.queue.length, this.total);
+    this.monitor.update(this.state, this.queue.length, this.total);
     const mark = fx.stamp(this, kind, 720, 600);
     fx.decisionResult(this, o.ok);
     this.showBanner(o);
@@ -186,7 +175,7 @@ export class DeskScene extends Phaser.Scene {
     const money = o.moneyDelta - o.fine + o.bonus;
     if (money) parts.push(`${money > 0 ? '+' : '−'}${Math.abs(money)} $`);
     if (o.moraleDelta) parts.push(`мораль ${o.moraleDelta > 0 ? '+' : '−'}${Math.abs(o.moraleDelta)}`);
-    this.banner.setText(parts.join('   ·   ')).setStyle({ backgroundColor: o.ok ? '#2e7d32' : '#b71c1c' }).setAlpha(1);
+    this.banner.setText(parts.join('   ·   ')).setStyle({ fontFamily: THEME.fontHud, backgroundColor: o.ok ? '#2a4a2a' : '#5c2a20', color: '#e6d7b0' }).setAlpha(1);
     this.tweens.killTweensOf(this.banner);
     this.tweens.add({ targets: this.banner, alpha: 0, delay: 2600, duration: 400 });
   }

@@ -80,30 +80,66 @@ export const DRAWERS = {
   },
   doc(ctx, w, h, i, spec, key) {
     const t = key.replace('doc_', '');
-    const band = { passport: '#3d5a80', resume: '#3d5a80', health: '#3d5a80', serial: '#2a9d8f', order: '#8a6d2f', cert: '#2a9d8f', techsheet: '#c8702a', statement: '#6b6b6b', timesheet: '#6b6b6b' }[t] || '#555';
-    rr(ctx, 2, 2, w - 4, h - 4, 6, '#f3ecd8', '#9b8d6c', 2);
-    ctx.fillStyle = band; ctx.beginPath(); ctx.roundRect(2, 2, w - 4, 32, [6, 6, 0, 0]); ctx.fill();
-    ctx.strokeStyle = '#d9cfb3'; ctx.lineWidth = 1;
-    for (let y = 70; y < h - 10; y += 28) { ctx.beginPath(); ctx.moveTo(14, y); ctx.lineTo(w - 14, y); ctx.stroke(); }
+    const band = { passport: '#5c2a20', resume: '#3a4a32', health: '#3a4030', serial: '#3a3530', order: '#5a4a28', cert: '#3a4a32', techsheet: '#5a3a20', statement: '#3a3530', timesheet: '#3a3530' }[t] || '#3a3530';
+    // пожелтевшая бумага, тёмная обводка, сдвоенная рамка
+    ctx.fillStyle = '#e4d2ae'; ctx.fillRect(0, 0, w, h);
+    const img = ctx.getImageData(0, 0, w, h);
+    for (let p = 0; p < img.data.length; p += 4) {
+      const n = (Math.random() * 16) | 0;
+      img.data[p] -= n; img.data[p + 1] -= n; img.data[p + 2] -= n * 0.7;
+    }
+    ctx.putImageData(img, 0, 0);
+    ctx.strokeStyle = '#4a3a28'; ctx.lineWidth = 3; ctx.strokeRect(1.5, 1.5, w - 3, h - 3);
+    ctx.strokeStyle = '#b89a5a'; ctx.lineWidth = 1; ctx.strokeRect(5, 5, w - 10, h - 10);
+    ctx.fillStyle = band; ctx.fillRect(3, 3, w - 6, 28);
+    ctx.fillStyle = '#c4b07a33';
+    ctx.fillRect(3, 31, w - 6, 2);
+    ctx.strokeStyle = '#cbb892'; ctx.lineWidth = 1;
+    for (let y = 70; y < h - 10; y += 28) { ctx.beginPath(); ctx.moveTo(12, y); ctx.lineTo(w - 12, y); ctx.stroke(); }
+    // отверстия для скоросшивателя
+    circ(ctx, 12, 16, 3, '#d8c49a', '#4a3a28');
+    circ(ctx, w - 12, 16, 3, '#d8c49a', '#4a3a28');
   },
   stamp(ctx, w, h, i, spec, key) {
     const k = key.replace('stamp_', '');
-    const c = { approve: ['#2e7d32', 'ОДОБРИТЬ'], reject: ['#b71c1c', 'ОТКАЗАТЬ'], replace: ['#c58a00', 'ЗАМЕНИТЬ'] }[k];
-    rr(ctx, 3, 3, w - 6, h - 6, 12, c[0], '#00000066', 3);
-    rr(ctx, 9, 9, w - 18, h - 18, 8, null, '#ffffff66', 2);
-    text(ctx, c[1], w / 2, h / 2 + 1, 22, '#fff');
+    const c = { approve: ['#2a4a2a', '#9ecb7a', 'ОДОБРИТЬ'], reject: ['#5c2a20', '#e07a6a', 'ОТКАЗАТЬ'], replace: ['#5a4a20', '#e0b020', 'ЗАМЕНИТЬ'] }[k];
+    rr(ctx, 2, 2, w - 4, h - 4, 4, '#2a261f', '#8a7a58', 2);
+    rr(ctx, 7, 7, w - 14, h - 14, 3, c[0], '#1a1814', 2);
+    // заклёпки по углам
+    [[10, 10], [w - 10, 10], [10, h - 10], [w - 10, h - 10]].forEach(([x, y]) => circ(ctx, x, y, 2.2, '#8a7a58'));
+    ctx.font = '700 18px "Trebuchet MS", sans-serif';
+    ctx.fillStyle = c[1]; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(c[2], w / 2, h / 2 + 1);
   },
   stampmark(ctx, w, h, i, spec, key) {
     const k = key.replace('stampmark_', '');
-    const c = { approve: ['#2e7d32', 'ОДОБРЕНО'], reject: ['#b71c1c', 'ОТКАЗАНО'], replace: ['#c58a00', 'ЗАМЕНА'] }[k];
-    rr(ctx, 5, 5, w - 10, h - 10, 10, '#ffffff22', c[0], 6);
-    text(ctx, c[1], w / 2, h / 2 + 2, 40, c[0]);
+    const c = { approve: ['#2a4a2a', 'ОДОБРЕНО'], reject: ['#5c2a20', 'ОТКАЗАНО'], replace: ['#5a4a20', 'ЗАМЕНА'] }[k];
+    ctx.save();
+    ctx.translate(w / 2, h / 2); ctx.rotate(-0.12); ctx.translate(-w / 2, -h / 2);
+    rr(ctx, 8, 10, w - 16, h - 20, 4, '#ffffff00', c[0], 5);
+    ctx.font = '700 34px "Trebuchet MS", sans-serif';
+    ctx.fillStyle = c[0]; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(c[1], w / 2, h / 2);
+    ctx.restore();
   },
   icon(ctx, w, h, i, spec, key) {
     const k = key.replace('icon_', '');
-    if (k === 'money') { circ(ctx, 16, 16, 14, '#e0b020', '#8a6d10'); text(ctx, '$', 16, 17, 20, '#5a4000'); }
-    if (k === 'morale') { circ(ctx, 16, 16, 14, '#f2d04b', '#8a7010'); circ(ctx, 11, 12, 2, '#222'); circ(ctx, 21, 12, 2, '#222'); ctx.beginPath(); ctx.arc(16, 18, 7, 0.1 * Math.PI, 0.9 * Math.PI); ctx.strokeStyle = '#222'; ctx.lineWidth = 2; ctx.stroke(); }
-    if (k === 'output') { circ(ctx, 16, 16, 11, '#9aa5b3', '#4b5563'); circ(ctx, 16, 16, 4, '#2b3340'); for (let a = 0; a < 8; a++) { const r = a * Math.PI / 4; ctx.fillStyle = '#9aa5b3'; ctx.fillRect(16 + Math.cos(r) * 12 - 3, 16 + Math.sin(r) * 12 - 3, 6, 6); } }
+    if (k === 'money') { circ(ctx, 16, 16, 13, '#b89a5a', '#5a4a28'); text(ctx, '$', 16, 17, 18, '#2a2418'); }
+    if (k === 'morale') {
+      circ(ctx, 16, 16, 13, '#8a7a58', '#3a3530');
+      circ(ctx, 11, 13, 1.8, '#1c1a16'); circ(ctx, 21, 13, 1.8, '#1c1a16');
+      ctx.beginPath(); ctx.arc(16, 18, 6, 0.12 * Math.PI, 0.88 * Math.PI);
+      ctx.strokeStyle = '#1c1a16'; ctx.lineWidth = 2; ctx.stroke();
+    }
+    if (k === 'output') {
+      circ(ctx, 16, 16, 10, '#6a5a3e', '#3a3530');
+      circ(ctx, 16, 16, 3.5, '#1c1a16');
+      for (let a = 0; a < 8; a++) {
+        const r = a * Math.PI / 4;
+        ctx.fillStyle = '#b89a5a';
+        ctx.fillRect(16 + Math.cos(r) * 11 - 2.5, 16 + Math.sin(r) * 11 - 2.5, 5, 5);
+      }
+    }
   },
 
   // ---------- слои персонажа ----------

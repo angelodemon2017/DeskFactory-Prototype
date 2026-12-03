@@ -4,6 +4,7 @@
 import { DOC_TYPES } from './docTypes.js';
 import { portraitKey } from './Portrait.js';
 import { fx } from './fx.js';
+import { THEME } from './theme.js';
 
 const ROW_Y0 = -34;
 const ROW_STEP = 28;
@@ -23,7 +24,7 @@ export class Document extends Phaser.GameObjects.Container {
     const def = DOC_TYPES[type];
     const hasPhoto = def.photo && look?.sprite;
     const bg = scene.add.image(0, 0, `doc_${type}`);
-    const title = scene.add.text(0, -62, def.title, { fontFamily: 'sans-serif', fontSize: '15px', fontStyle: 'bold', color: '#ffffff' }).setOrigin(0.5);
+    const title = scene.add.text(0, -62, def.title, { fontFamily: THEME.fontDoc, fontSize: '15px', fontStyle: 'bold', color: '#f3ecd8' }).setOrigin(0.5);
     this.add([bg, title]);
     def.rows.forEach(([label, field, fmt], i) => {
       const raw = field ? data[field] : undefined;
@@ -31,8 +32,8 @@ export class Document extends Phaser.GameObjects.Container {
       const y = ROW_Y0 + i * ROW_STEP;
       const lx = hasPhoto ? COL_LABEL_PHOTO : COL_LABEL;
       const vx = hasPhoto ? COL_VALUE_PHOTO : COL_VALUE;
-      this.add(scene.add.text(lx, y, label, { fontFamily: 'sans-serif', fontSize: '12px', color: '#6b6250' }).setOrigin(0, 0.5));
-      this.add(scene.add.text(vx, y, value, { fontFamily: 'sans-serif', fontSize: '15px', fontStyle: 'bold', color: '#1d1a12' }).setOrigin(0, 0.5));
+      this.add(scene.add.text(lx, y, label, { fontFamily: THEME.fontDoc, fontSize: '12px', color: '#6a5a42' }).setOrigin(0, 0.5));
+      this.add(scene.add.text(vx, y, value, { fontFamily: THEME.fontDoc, fontSize: '15px', fontStyle: 'bold', color: THEME.ink }).setOrigin(0, 0.5));
     });
     if (hasPhoto) {
       const manifest = scene.registry.get('manifest');

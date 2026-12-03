@@ -19,7 +19,8 @@ export class Character extends Phaser.GameObjects.Container {
       this.mode = 'full';
       this.spriteKey = key;
       this.headRect = def.headRect || null;
-      const scale = layout.charScale || 1;
+      // scale персонажа — characters.<id>.scale, иначе layout.charScale
+      const scale = (def && def.scale != null) ? def.scale : (layout.charScale || 1);
       this.body = scene.add.image(0, 0, key).setOrigin(0.5, 1).setScale(scale);
       this.add(this.body);
       this.startIdleBob();
