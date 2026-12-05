@@ -7,6 +7,7 @@
 //   docs = { <тип документа>: { поля } }, типы описаны в view/docTypes.js
 import { TODAY, DAYS, activeRules, ROBOT_MODELS } from './rules.js';
 import { makeRng } from './rng.js';
+import { lookFor } from './characters.js';
 
 const FIRST = ['Иван', 'Пётр', 'Олег', 'Анна', 'Мария', 'Сергей', 'Ольга', 'Павел', 'Нина', 'Игорь', 'Лена', 'Глеб'];
 const LAST = ['Соколов', 'Морозов', 'Орлов', 'Волков', 'Зайцев', 'Лебедев', 'Козлов', 'Белов', 'Громов', 'Фомин'];
@@ -34,19 +35,6 @@ const LINES = {
 };
 
 const pad = (n, w) => String(n).padStart(w, '0');
-
-// Какой цельный спрайт дать этому типу. Киборг ходит как андроид (см. characters.cyborg.kinds).
-function pickSprite(rand, kind) {
-  if (kind === 'robot') return 'robot';
-  if (kind === 'android') return rand.chance(0.4) ? 'cyborg' : 'android';
-  return rand.chance(0.5) ? 'human_woman' : 'human_man';
-}
-function lookFor(rand, kind) {
-  const layer = kind === 'request' ? 'human' : kind;
-  const head = layer === 'human' ? `human_${rand.int(0, 2)}` : layer === 'android' ? `android_${rand.int(0, 1)}` : `robot_${rand.int(0, 1)}`;
-  const clothes = layer === 'human' ? `human_${rand.int(0, 2)}` : layer === 'android' ? 'android_0' : 'robot_0';
-  return { kind: layer, sprite: pickSprite(rand, kind), head, clothes };
-}
 
 function baseHuman(rand, day, kind) {
   const name = `${rand.pick(FIRST)} ${rand.pick(LAST)}`;
