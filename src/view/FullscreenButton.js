@@ -1,62 +1,12 @@
 // Кнопка полного экрана для меню, стола и итогов.
 // Положение и размер — только layout.fullscreen в assets/manifest.json.
-// На iPhone кнопка не показывается: Safari не даёт Fullscreen API обычным страницам.
+// Логика API — src/utils/fullscreen.js. На iPhone кнопка не показывается.
+
+import { fullscreenSupported, isFullscreen, enterFullscreen, exitFullscreen } from '../utils/fullscreen.js';
+
+export { fullscreenSupported, isFullscreen };
 
 const DEFAULTS = { x: 1244, y: 28, size: 42, depth: 2500 };
-
-function isIPhone() {
-  return /iPhone|iPod/i.test(navigator.userAgent || '');
-}
-
-export function fullscreenSupported() {
-  if (typeof document === 'undefined') return false;
-  if (isIPhone()) return false;
-  const el = document.documentElement;
-  return !!(
-    document.fullscreenEnabled ||
-    document.webkitFullscreenEnabled ||
-    el.requestFullscreen ||
-    el.webkitRequestFullscreen ||
-    el.webkitRequestFullScreen
-  );
-}
-
-export function isFullscreen() {
-  return !!(document.fullscreenElement || document.webkitFullscreenElement);
-}
-
-async function enterFullscreen(scale) {
-  const el = document.documentElement;
-  if (scale) scale.fullscreenTarget = el;
-  try {
-    if (scale?.startFullscreen) scale.startFullscreen();
-  } catch (_) { /* ниже — прямой API */ }
-  if (!isFullscreen()) {
-    try {
-      if (el.requestFullscreen) await el.requestFullscreen();
-      else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
-      else if (el.webkitRequestFullScreen) el.webkitRequestFullScreen();
-    } catch (err) {
-      console.warn('[fullscreen]', err);
-    }
-  }
-  try { await screen.orientation.lock('landscape'); } catch (_) { /* нет поддержки — не страшно */ }
-}
-
-async function exitFullscreen(scale) {
-  try {
-    if (scale?.stopFullscreen) scale.stopFullscreen();
-  } catch (_) { /* ниже — прямой API */ }
-  if (isFullscreen()) {
-    try {
-      if (document.exitFullscreen) await document.exitFullscreen();
-      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
-      else if (document.webkitCancelFullScreen) document.webkitCancelFullScreen();
-    } catch (err) {
-      console.warn('[fullscreen]', err);
-    }
-  }
-}
 
 function setIcon(label, on) {
   label.setText(on ? '✕' : '⛶');

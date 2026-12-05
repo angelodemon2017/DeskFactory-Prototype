@@ -3,8 +3,8 @@ import { MenuScene } from './scenes/MenuScene.js';
 import { DeskScene } from './scenes/DeskScene.js';
 import { SummaryScene } from './scenes/SummaryScene.js';
 
-export const W = 1280;
-export const H = 720;
+import { W, H } from './config/constants.js';
+export { W, H };
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
