@@ -16,7 +16,8 @@ python3 -m http.server 8080     # или: npm start
 
 ## Устройство
 
-- `src/game/` — чистая логика без Phaser: `rules.js` (правила и дни), `visitors.js` (генератор документов), `engine.js` (деньги, мораль, итоги).
+- Карта модулей, текущее состояние и план части 2 — **[docs/DESIGN.md](docs/DESIGN.md)**.
+- `src/game/` — чистая логика без Phaser: `rules.js`, `visitors.js`, `inspection.js` (решения), `shift.js` (день), `economy.js`, `report.js`. `engine.js` реэкспортирует это же.
 - `src/scenes/` — сцены: загрузка, меню, стол (`DeskScene`), итоги.
 - `src/view/` — слой «вида»: `Character` (цельный спрайт или слои), `Document` + `Portrait.js` (фото из той же текстуры), `Hud`, `fx.js` (походка-покачивание и прочий сок), `placeholders.js`.
 - Слои сцены: `bg_wall` → персонаж → `bg_booth` (окно с альфой). Точки правки — `assets/manifest.json` (`layout.depths`, `characters.*.headRect`).
