@@ -5,7 +5,7 @@
 
 export const KINDS = ['human', 'android', 'robot', 'request'];
 export const SPRITES = ['human_woman', 'human_man', 'android', 'cyborg', 'robot'];
-export const STAFF_TYPES = ['human', 'android', 'robot', 'cyborg'];
+export const STAFF_TYPES = ['human', 'android', 'robot'];
 
 // Какой цельный спрайт дать этому типу. Киборг ходит как андроид (см. characters.cyborg.kinds).
 export function pickSprite(rand, kind) {
@@ -21,10 +21,8 @@ export function lookFor(rand, kind) {
   return { kind: layer, sprite: pickSprite(rand, kind), head, clothes };
 }
 
-// Тип штата из спрайта (для будущей расстановки). Киборг — отдельный тип, хотя в приёмке ходит как андроид.
-export function staffTypeOf(look) {
-  if (look?.sprite === 'cyborg') return 'cyborg';
-  if (look?.kind === 'android') return 'android';
-  if (look?.kind === 'robot') return 'robot';
+// Тип штата. Киборг — только скин андроида (раунд 2, ответ 5), отдельного типа нет.
+export function staffTypeOf(kind) {
+  if (kind === 'android' || kind === 'robot') return kind;
   return 'human';
 }

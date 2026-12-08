@@ -1,0 +1,121 @@
+// ДЕНЬ ЧАСТИ 2: старт партии, утро, закрытие смены (выпуск по расстановке, деньги, мораль, здоровье, концовки).
+// Чистая логика. Часть 1 по-прежнему идёт через shift.js (newState / endDay).
+import { P2 } from '../config/part2.js';
+import { ECON } from './economy.js';
+import { applyPassive, applyMorale } from './morale.js';
+import { planFor, directiveFor } from './progression.js';
+import { TODAY, fmtDate } from './rules.js';
+import { startingStaff, syncCounts } from './rooms/staff.js';
+import { emptyFloor, bench, placedStaff, snapshot } from './rooms/floor.js';
+import { computeShift } from './rooms/tally.js';
+import { advanceHealth } from './rooms/health.js';
+import { checkEnding } from './rooms/finale.js';
+import { newsFor, highlightFor } from './events.js';
+
+export function newStateP2(seed) {
+  const state = {
+    seed, day: 1, p2: true,
+    money: ECON.startMoney, morale: ECON.startMorale,
+    humans: 0, androids: 0, robots: 0,
+    roster: [], nextId: 1, floor: emptyFloor(),
+    history: [], over: null, ending: null, missStreak: 0,
+  };
+  state.roster = startingStaff(state, ECON.startHumans);
+  if (P2.START_HUMANS_PLACED) {
+    const seats = [];
+    for (const [id, r] of Object.entries(state.floor.rooms)) if (r.owned) r.slots.forEach((_, i) => seats.push([id, i]));
+    state.roster.forEach((w, i) => { if (seats[i]) state.floor.rooms[seats[i][0]].slots[seats[i][1]] = w.id; });
+  }
+  syncCounts(state);
+  startDayP2(state);
+  return state;
+}
+
+// Утро: точка отсчёта для бунта, сброс дневных счётчиков.
+export function startDayP2(state) {
+  state.moraleDayStart = state.morale;
+  state.dayGain = 0;
+  state.removedToday = 0;
+  state.lostToday = [];
+  state.benchMoved = [];
+  state.humansAtStart = state.roster.filter((w) => w.type === 'human').length;
+  state.placedAtStart = placedStaff(state).map((w) => w.id);
+  state.today = null;
+}
+
+export function endDayP2(state) {
+  const quota = planFor(state.seed, state.day);
+  const t = state.today || { fines: 0, bonus: 0, mistakes: 0, correct: 0 };
+  const shift = computeShift(state, { roll: true });
+  for (const f of shift.workers) {
+    const w = state.roster.find((x) => x.id === f.id);
+    if (w) w.lastOutput = f.absent ? 0 : Math.round(f.net);
+  }
+  const output = shift.output;
+  const quotaMet = output >= quota;
+  state.missStreak = quotaMet ? 0 : (state.missStreak || 0) + 1;
+  const quotaFine = quotaMet ? 0 : Math.min(P2.QUOTA_FINE_MAX, P2.QUOTA_FINE + P2.QUOTA_FINE_STEP * (state.missStreak - 1));
+  const revenue = output * P2.REVENUE_PER_UNIT;
+  const upkeep = state.humans * ECON.upkeepHuman + state.androids * ECON.upkeepAndroid + state.robots * ECON.upkeepRobot;
+
+  // ступор (ответ 52): за день убрали ≥ половины людей
+  const stuporNext = state.humansAtStart > 0 && (state.removedToday || 0) / state.humansAtStart >= P2.STUPOR_SHARE;
+  if (stuporNext) applyMorale(state, P2.STUPOR_MORALE);
+
+  // фон смены (ограничен PASSIVE_DROP_CAP): скамейка, соседи, столовая, дрейф
+  const benchHumans = bench(state).filter((w) => w.type === 'human' && !w.injured);
+  let passive = shift.pairMorale + benchHumans.length * P2.BENCH_MORALE_PER_HUMAN;
+  const canteen = shift.rooms.find((r) => r.id === 'canteen' && r.filled);
+  if (canteen) passive += P2.CANTEEN_MORALE;
+  if (state.robots + state.androids > state.humans) passive += P2.DRIFT_MORE_MACHINES;
+  if (!quotaMet) passive += P2.DRIFT_MISSED_PLAN;
+  const moraleBeforePassive = state.morale;
+  state.moraleBeforePassive = moraleBeforePassive;
+  applyPassive(state, passive);
+
+  const health = advanceHealth(state);
+  const moneyBefore = state.money;
+  state.money += revenue - upkeep - quotaFine - health.repairs;
+
+  const losses = state.lostToday || [];
+  const extra = [
+    ...losses.filter((l) => l.type === 'human').map((l) => `${l.name} (${l.life || 'без подробностей'}) ${l.how}.`),
+    ...health.events.filter((e) => e.kind === 'injury').map((e) => `${e.name} получил травму. ${e.days} дня на больничном.`),
+  ];
+  if (benchHumans.length) extra.push(`У проходной ропщут: ${benchHumans.length} чел. сидят без дела.`);
+  const news = newsFor(state.seed, state.day, extra);
+
+  const report = {
+    p2: true, day: state.day, date: fmtDate(TODAY(state.day)), quota, output, quotaMet,
+    revenue, upkeep, quotaFine, repairs: health.repairs,
+    fines: t.fines, bonus: t.bonus, mistakes: t.mistakes, correct: t.correct,
+    moneyBefore, moneyAfter: state.money,
+    moraleBefore: state.moraleDayStart, moraleAfter: state.morale,
+    moralePassive: state.morale - moraleBeforePassive,
+    sharpDrop: state.moraleDayStart - moraleBeforePassive,
+    humans: state.humans, androids: state.androids, robots: state.robots,
+    rooms: shift.rooms.map((r) => ({ id: r.id, name: r.name, kind: r.kind, output: Math.round(r.output), eff: r.eff, filled: r.filled, seats: r.seats })),
+    workers: shift.workers.map((f) => ({ id: f.id, name: f.name, type: f.type, roomId: f.roomId, net: Math.round(f.net), absent: f.absent })),
+    // раунд 3, ответ 3: всем, кто на скамейке, — плохо; это видно в отчёте
+    bench: benchHumans.map((w) => ({ name: w.name, life: w.life })),
+    losses,
+    health: health.events,
+    stuporNext,
+    highlight: highlightFor(state.seed, state.day, shift, { losses: losses.filter((l) => l.type === 'human').length, bench: benchHumans.length }),
+    news, directive: directiveFor(state.seed, state.day + 1),
+  };
+  state.stupor = stuporNext;
+  state.floor.yesterday = snapshot(state);
+  report.ending = checkEnding(state);
+  if (report.ending) { state.ending = report.ending; state.over = report.ending.id; }
+  state.history.push(report);
+  state.lastReport = report;
+  state.today = null;
+  return report;
+}
+
+// Следующее утро (вызывает ReportScene перед новым днём).
+export function nextDayP2(state) {
+  state.day += 1;
+  startDayP2(state);
+}

@@ -3,11 +3,21 @@
 // он всегда считается из документов по правилам дня.
 import { activeRules, TODAY } from './rules.js';
 import { ECON, clamp } from './economy.js';
+import { rulesFor } from './progression.js';
+import { applyMorale } from './morale.js';
+import { hireP2, replaceRequesterP2 } from './hire2.js';
 
 // Нарушения правил у посетителя на данный день (пустой массив = документы в порядке).
-export function violations(visitor, day) {
+// p2 = true — правила части 2 (плавные, progression.rulesFor), иначе таблица части 1.
+export function violations(visitor, day, p2 = false) {
   const ctx = { today: TODAY(day) };
-  return activeRules(day, visitor.kind).map((r) => r.check(visitor, ctx)).filter(Boolean);
+  const rules = p2 ? rulesFor(day, visitor.kind) : activeRules(day, visitor.kind);
+  return rules.map((r) => r.check(visitor, ctx)).filter(Boolean);
+}
+// id нарушенных правил — в цех они идут «изъянами» (часть 2)
+export function violatedIds(visitor, day) {
+  const ctx = { today: TODAY(day) };
+  return rulesFor(day, visitor.kind).filter((r) => r.check(visitor, ctx)).map((r) => r.id);
 }
 
 export const canReplace = (state, visitor) => visitor.kind === 'request' && state.day >= 2 && state.humans > 0;
@@ -15,6 +25,7 @@ export const canReplace = (state, visitor) => visitor.kind === 'request' && stat
 // Решение игрока: 'approve' | 'reject' | 'replace'. Меняет state, возвращает исход для показа.
 // outcome = { ok, mistake, text, moneyDelta, moraleDelta }
 export function decide(state, visitor, decision) {
+  if (state.p2) return decideP2(state, visitor, decision);
   const bad = violations(visitor, state.day);
   const valid = bad.length === 0;
   const o = { ok: true, mistake: false, text: '', moneyDelta: 0, moraleDelta: 0, fine: 0, bonus: 0 };
@@ -55,5 +66,50 @@ export function decide(state, visitor, decision) {
   state.today = (state.today || { fines: 0, bonus: 0, mistakes: 0, correct: 0 });
   state.today.fines += o.fine; state.today.bonus += o.bonus;
   if (o.mistake) state.today.mistakes++; else state.today.correct++;
+  return o;
+}
+
+// ЧАСТЬ 2: то же решение, но принятый по ошибке тоже попадает в штат (с изъяном, ответы 26–29),
+// рост морали ограничен дневным лимитом, «заменить» убирает конкретного просителя.
+function decideP2(state, visitor, decision) {
+  const bad = violations(visitor, state.day, true);
+  const valid = bad.length === 0;
+  const o = { ok: true, mistake: false, text: '', moneyDelta: 0, moraleDelta: 0, fine: 0, bonus: 0 };
+  const k = visitor.kind;
+  let morale = 0;
+  if (decision === 'replace') {
+    const r = replaceRequesterP2(state, visitor);
+    o.moneyDelta = 0; // деньги списаны внутри замены
+    o.moraleDelta = r.moraleDelta || 0;
+    o.text = 'Работник заменён роботом. Робот встал на его место.';
+    o.replacedCost = r.moneyDelta || 0;
+  } else if (decision === 'approve') {
+    if (k === 'request') {
+      if (valid) { o.bonus = ECON.bonusCorrect; o.moneyDelta = -ECON.raiseCost; morale = +6; o.text = 'Прибавка одобрена. Коллектив доволен.'; }
+      else { o.ok = false; o.mistake = true; o.fine = ECON.fineMistake; morale = -2; o.text = `Ошибка: ${bad[0]}. Проверяющие выписали штраф.`; }
+    } else {
+      const cost = k === 'human' ? ECON.hireHuman : k === 'android' ? ECON.buyAndroid : ECON.buyRobot;
+      o.moneyDelta = -cost;
+      hireP2(state, visitor, valid ? [] : violatedIds(visitor, state.day));
+      if (valid) { o.bonus = ECON.bonusCorrect; o.text = 'Принят. Ждёт в общем списке цеха.'; }
+      else { o.ok = false; o.mistake = true; o.fine = ECON.fineMistake; morale = -2; o.text = `Ошибка: ${bad[0]}. Штраф — а работник уже в штате.`; }
+    }
+  } else {
+    if (valid) {
+      o.ok = false; o.mistake = true; o.moneyDelta = -ECON.lostOpportunity;
+      if (k === 'request') morale = -6;
+      o.text = 'Документы были в порядке — отказ зря. Упущена выгода.';
+    } else {
+      o.bonus = ECON.bonusCorrect;
+      if (k === 'request') morale = -1;
+      o.text = `Верно: ${bad[0]}.`;
+    }
+  }
+  state.money += o.moneyDelta - o.fine + o.bonus;
+  if (morale) o.moraleDelta = applyMorale(state, morale);
+  state.today = (state.today || { fines: 0, bonus: 0, mistakes: 0, correct: 0 });
+  state.today.fines += o.fine; state.today.bonus += o.bonus;
+  if (o.mistake) state.today.mistakes++; else state.today.correct++;
+  if (o.replacedCost) o.moneyDelta += o.replacedCost;
   return o;
 }
