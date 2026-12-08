@@ -1,5 +1,11 @@
 # Смена (прототип)
 
+## ▶ [Играть / тест прототипа](https://deskfactory-prototype.vercel.app/)
+
+[![СМЕНА — превью прототипа](https://deskfactory-prototype.vercel.app/assets/img/preview.png)](https://deskfactory-prototype.vercel.app/)
+
+Часть 2 «Цех» (за флагом): [https://deskfactory-prototype.vercel.app/?management=1](https://deskfactory-prototype.vercel.app/?management=1)
+
 Игра-прототип: вы менеджер цеха, за столом принимаете людей, андроидов и роботов. Документы, правила дня,
 штамп «одобрить / отказать / заменить», итоги дня. Phaser 3 из CDN, без сборки.
 
