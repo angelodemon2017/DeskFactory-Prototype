@@ -36,7 +36,7 @@ const LINES = {
 
 const pad = (n, w) => String(n).padStart(w, '0');
 
-function baseHuman(rand, day, kind) {
+export function baseHuman(rand, day, kind) {
   const name = `${rand.pick(FIRST)} ${rand.pick(LAST)}`;
   const today = TODAY(day);
   const docs = {};
@@ -51,11 +51,11 @@ function baseHuman(rand, day, kind) {
   return { docs, look: lookFor(rand, kind) };
 }
 
-function baseAndroid(rand, day) {
+export function baseAndroid(rand, day, minFw10) {
   const today = TODAY(day);
   const model = rand.pick(ANDROID_MODELS);
   const serial = `${model.slice(0, 2)}-${rand.int(1000, 9999)}`;
-  const minFw = day >= 3 ? 25 : 20;
+  const minFw = minFw10 ?? (day >= 3 ? 25 : 20);
   return {
     docs: {
       serial: { model, serial, type: 'Андроид' },
@@ -66,7 +66,7 @@ function baseAndroid(rand, day) {
   };
 }
 
-function baseRobot(rand, day) {
+export function baseRobot(rand, day) {
   const today = TODAY(day);
   const model = rand.pick(ROBOT_MODELS);
   return {
@@ -79,7 +79,7 @@ function baseRobot(rand, day) {
   };
 }
 
-function lineFor(rand, kind, day) {
+export function lineFor(rand, kind, day) {
   const pool = LINES[kind].filter((l) => typeof l === 'string' || l.from <= day).map((l) => (typeof l === 'string' ? l : l.text));
   return rand.pick(pool);
 }

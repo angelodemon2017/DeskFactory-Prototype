@@ -6,7 +6,11 @@
 // Верный ответ игрока не хранится в посетителе: он всегда считается из документов по правилам дня.
 
 export const TODAY = (day) => 9 + day; // «число марта»: день 1 = 10.03
-export const fmtDate = (n) => `${String(n).padStart(2, '0')}.03`;
+// «n-е марта» -> 'дд.мм'. После 31-го переходит на следующий месяц (бесконечные дни части 2).
+export const fmtDate = (n) => {
+  const d = new Date(Date.UTC(2026, 2, n));
+  return `${String(d.getUTCDate()).padStart(2, '0')}.${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+};
 
 const VOWELS = 'аоеиу';
 export function mutateName(name, rand) {
