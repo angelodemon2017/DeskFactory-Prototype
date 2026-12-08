@@ -56,7 +56,7 @@ export class Hud {
     this.moraleBar = scene.add.graphics().setDepth(D + 1);
     scene.add.image(640, 28, 'icon_output').setDepth(D + 1);
     this.output = scene.add.text(664, 28, '', FONT).setOrigin(0, 0.5).setDepth(D + 1);
-    this.staff = scene.add.text(760, 28, '', { ...FONT, fontSize: '14px', color: THEME.hudMuted }).setOrigin(0, 0.5).setDepth(D + 1);
+    this.staff = scene.add.text(800, 28, '', { ...FONT, fontSize: '14px', color: THEME.hudMuted }).setOrigin(0, 0.5).setDepth(D + 1);
     this.queue = scene.add.text(1196, 28, '', { ...FONT, fontSize: '14px', color: THEME.hudMuted }).setOrigin(1, 0.5).setDepth(D + 1);
   }
   update(state, queueLeft, queueTotal) {
@@ -68,8 +68,14 @@ export class Hud {
       .lineStyle(1, 0x8a7a58, 0.8).strokeRoundedRect(472, 20, 120, 16, 2)
       .fillStyle(m < 30 ? 0x8a4030 : m < 55 ? 0xc58a00 : 0x3d6b3a)
       .fillRoundedRect(474, 22, Math.max(0, 116 * (m / 100)), 12, 2);
-    const out = projectedOutput(state);
-    this.output.setText(`${out} / ${this.dayCfg.quota}`).setColor(out >= this.dayCfg.quota ? '#9ecb7a' : '#e0b020');
+    if (state.p2) {
+      // часть 2: прогноза нет (ответ 40) — только план и вчерашний факт
+      const last = state.lastReport ? state.lastReport.output : '—';
+      this.output.setText(`план ${this.dayCfg.quota} · вчера ${last}`).setColor(THEME.hudText);
+    } else {
+      const out = projectedOutput(state);
+      this.output.setText(`${out} / ${this.dayCfg.quota}`).setColor(out >= this.dayCfg.quota ? '#9ecb7a' : '#e0b020');
+    }
     this.staff.setText(`Люди ${state.humans}  ·  Андр. ${state.androids}  ·  Роботы ${state.robots}`);
     this.queue.setText(`В очереди: ${queueLeft} из ${queueTotal}`);
   }

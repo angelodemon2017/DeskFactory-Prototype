@@ -5,6 +5,8 @@
 import { THEME, wrapText } from './theme.js';
 import { activeRules } from '../game/rules.js';
 import { projectedOutput } from '../game/engine.js';
+import { ROOMS } from '../config/rooms.js';
+import { roomTone, occupants } from '../game/rooms/index.js';
 
 export class Monitor {
   constructor(scene, dayCfg, state, total) {
@@ -50,7 +52,7 @@ export class Monitor {
 
   rebuildPages() {
     const cfg = this.dayCfg;
-    const rules = activeRules(cfg.day);
+    const rules = cfg.rulesText ? cfg.rulesText.map((text) => ({ text })) : activeRules(cfg.day);
     const max = 28; // символов в строке при 11px и ширине ~224
     const lines = [
       `СМЕНА  ·  ПРАВИЛА`,
@@ -77,8 +79,11 @@ export class Monitor {
 
   statusLines() {
     const s = this.state, cfg = this.dayCfg;
-    const out = projectedOutput(s);
+    const out = s.p2 ? null : projectedOutput(s);
     const ok = out >= cfg.quota ? 'OK' : 'НИЖЕ ПЛАНА';
+    const outLine = s.p2
+      ? `ПЛАН     : ${cfg.quota}  ВЧЕРА: ${s.lastReport ? s.lastReport.output : '—'}`
+      : `ВЫПУСК   : ${out} / ${cfg.quota}  ${ok}`;
     return [
       'СМЕНА  ·  СТАТУС',
       `[SYSTEM STATUS: READY]`,
@@ -89,17 +94,39 @@ export class Monitor {
       `ЛЮДИ     : ${s.humans}`,
       `АНДРОИДЫ : ${s.androids}`,
       `РОБОТЫ   : ${s.robots}`,
-      `ВЫПУСК   : ${out} / ${cfg.quota}  ${ok}`,
+      outLine,
       `ОЧЕРЕДЬ  : ${this.queueLeft} / ${this.total}`,
       '-------------------------',
       'НАЖМИТЕ: ПРАВИЛА  [R]',
     ];
   }
 
+  // часть 2: схема цеха на CRT (ответ 6 — разметку видно всегда). TODO(view): мини-карта картинкой.
+  floorLines() {
+    const s = this.state;
+    const mark = { good: '+', ok: '~', bad: '-' };
+    const lines = ['СМЕНА  ·  ЦЕХ', '[+] хорошо [~] так себе [-] плохо', '-------------------------'];
+    for (let row = 0; row < 3; row++) {
+      const cells = ROOMS.filter((r) => r.row === row).map((r) => {
+        const fr = s.floor.rooms[r.id];
+        if (!fr.owned) return '  ·····  ';
+        const t = roomTone(s, r.id);
+        return `${r.name.slice(0, 5).padEnd(5)}${occupants(s, r.id).length}/${fr.seats}${t ? mark[t] : ' '}`;
+      });
+      lines.push(cells.join(' '));
+    }
+    lines.push('-------------------------');
+    lines.push('ЦЕХ — кнопка вверху справа');
+    return lines;
+  }
+
   render() {
     let body;
     let foot;
-    if (this.mode === 'status') {
+    if (this.mode === 'floor') {
+      body = this.floorLines();
+      foot = 'НАЖМИТЕ: ПРАВИЛА  [R]';
+    } else if (this.mode === 'status') {
       body = this.statusLines();
       foot = '';
     } else {
@@ -116,6 +143,8 @@ export class Monitor {
     if (this.mode === 'rules') {
       if (this.page < this.pages.length - 1) this.page += 1;
       else { this.mode = 'status'; this.page = 0; }
+    } else if (this.mode === 'status' && this.state.p2) {
+      this.mode = 'floor';
     } else {
       this.mode = 'rules';
       this.page = 0;
@@ -127,6 +156,6 @@ export class Monitor {
     this.state = state;
     this.queueLeft = queueLeft;
     if (total != null) this.total = total;
-    if (this.mode === 'status') this.render();
+    if (this.mode === 'status' || this.mode === 'floor') this.render();
   }
 }
