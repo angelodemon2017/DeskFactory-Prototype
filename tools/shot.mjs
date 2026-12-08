@@ -33,7 +33,7 @@ try {
   await sleep(3000);
   console.log('scenes:', await active());
   await shot('01-menu');
-  await click(640, 330); await sleep(800);           // начать
+  await click(740, 80); await sleep(800);           // начать
   console.log('scenes:', await active());
   await shot('02-rules');
   await click(640, 380); await sleep(2500);          // закрыть правила, подойти, документы
@@ -51,10 +51,13 @@ try {
         const ph = await ev(`${scene('Desk')}.phase`);
         if (await ev(`${scene('Desk')}.rulesOpen`)) { await click(640, 380); await sleep(300); continue; }
         if (ph === 'deciding') {
-          if (day === 2 && guard === 3) await shot('04-day2-android');
-          if (day === 3 && guard === 2) await shot('05-day3-robot');
+          if (!globalThis.__gotSprites) globalThis.__gotSprites = {};
+          const spr = await ev(`${scene('Desk')}.visitor && ${scene('Desk')}.visitor.look && ${scene('Desk')}.visitor.look.sprite`);
+          if (spr && !globalThis.__gotSprites[spr] && ph === 'deciding') { globalThis.__gotSprites[spr] = true; await sleep(400); await shot('char-'+spr); }
+          if (day === 2 && guard === 3) { await sleep(800); } if (day === 2 && guard === 3) await shot('04-day2-android');
+          if (day === 3 && guard === 2) { await sleep(800); } if (day === 3 && guard === 2) await shot('05-day3-robot');
           const ok = await ev(decideTruth);
-          await click(...(ok ? [1160, 470] : [1160, 550])); await sleep(250);
+          await click(...(ok ? [820, 680] : [1000, 680])); await sleep(250);
           if (day === 1 && guard === 0) await shot('04b-after-stamp');
         }
       }
