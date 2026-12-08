@@ -1,20 +1,12 @@
-// ВХОД В ЧАСТЬ 2 (менеджмент нанятых, вариант A — «карта цеха»).
-// Живая игра этот модуль НЕ импортирует. Включить можно только явно:
-//   ?management=1  или  window.__DESK_MANAGEMENT = true
-// и отдельно вызвать API из консоли / будущего вида. endDay() по-прежнему
-// считает выпуск по старой формуле.
-//
-// TODO(view):
-//   1. Экран или панель «цех» после приёмки / перед следующей сменой:
-//      четыре комнаты в ряд, по два слота, перетаскивание работников.
-//   2. При броске в слот — только цвет (previewTone): зелёный / жёлтый / красный.
-//   3. Кнопка «Завершить смену» → утренний лист (tally.lines) канцелярским тоном.
-//   4. Не нанимать «сразу в комнату»; без накопления отношений и случайных аварий.
-//   5. Киборг должен быть виден как отдельный тип, не только как спрайт андроида.
-
+// ВХОД В ЧАСТЬ 2 («Цех», вариант A — карта цеха). Включается флагом ?management=1.
+// Без флага сцены сюда не заходят, часть 1 работает как раньше.
 export { getFlags } from '../../config/flags.js';
-export { ROOMS, ROOM_IDS, STAFF_TYPES, TYPE_LABEL, BASE_OUTPUT } from './constants.js';
-export { ROOM_EFFECTS, NEIGHBOR_EFFECTS, neighborEffect, roomEffect, pairKey } from './affinities.js';
-export { emptyRoster, makeStaff, rosterFromState, addStaff, removeStaff } from './staff.js';
-export { emptyLayout, assign, clearSlot, unassigned, previewTone, occupier } from './layout.js';
-export { tallyShift, applyTallyToState } from './tally.js';
+export { ROOMS, ROOM_COEF, PAIRS, AURA, TYPES, TYPE_LABEL, BASE_OUTPUT } from '../../config/rooms.js';
+export { newStaff, staffFromVisitor, startingStaff, syncCounts, byId, flawText } from './staff.js';
+export {
+  emptyFloor, locate, isPlaced, bench, placedStaff, occupants, place, toBench, fire, replaceWithRobot,
+  canReplaceOnFloor, buyRoom, buySeat, roomPrice, seatPrice, restoreYesterday, autoArrange,
+} from './floor.js';
+export { computeShift, workerFormula, roomTone, aurasFor } from './tally.js';
+export { advanceHealth } from './health.js';
+export { checkEnding, endingChecks, ENDINGS } from './finale.js';
