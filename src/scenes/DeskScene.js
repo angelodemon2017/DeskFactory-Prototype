@@ -12,6 +12,11 @@ import { fx } from '../view/fx.js';
 import { attachFullscreenButton } from '../view/FullscreenButton.js';
 import { Monitor } from '../view/Monitor.js';
 import { THEME } from '../view/theme.js';
+import { dayConfig } from '../game/progression.js';
+import { makeQueueP2 } from '../game/queue2.js';
+import { endDayP2 } from '../game/day2.js';
+import { attachDebugLayer } from '../view/DebugLayer.js';
+import { tip } from '../game/tutorial.js';
 
 // DEPTH / слоты / кнопки читаются из manifest.layout — править там, не здесь.
 const FALLBACK_DEPTH = { wall: 0, characters: 5, booth: 20, desk: 20, docs: 100, buttons: 600, bubble: 700, stamp: 950, banner: 1500, hud: 1600, overlay: 2000 };
@@ -23,10 +28,12 @@ export class DeskScene extends Phaser.Scene {
 
   create() {
     const s = this.state;
-    this.dayCfg = DAYS[s.day - 1];
-    this.queue = makeDayQueue(s.seed, s.day);
+    // часть 2 (?management=1): день — плавные функции, очередь знает штат; иначе таблица части 1
+    this.dayCfg = s.p2 ? dayConfig(s) : DAYS[s.day - 1];
+    this.queue = s.p2 ? makeQueueP2(s) : makeDayQueue(s.seed, s.day);
     this.total = this.queue.length;
     this.phase = 'rules';
+    this.shiftClosed = false;
     this.cameras.main.fadeIn(300, 0, 0, 0);
 
     // --- сцена: стена -> персонажи -> будка с прозрачным окном ---
@@ -63,7 +70,45 @@ export class DeskScene extends Phaser.Scene {
     this.docs = [];
     this.setButtons(false);
     attachFullscreenButton(this);
+    if (s.p2) this.setupPart2();
     this.nextVisitor();
+  }
+
+  // ---------- часть 2: кнопки «ЦЕХ» и «ЗАВЕРШИТЬ СМЕНУ», возврат из цеха ----------
+  // TODO(view): кнопки — заглушки-текст; место и вид — сюда (layout.part2Buttons в манифесте).
+  setupPart2() {
+    const D = this.DEPTH;
+    const pos = (this.layout.part2Buttons || {});
+    const [fx0, fy0] = pos.floor || [1110, 86];
+    const [ex0, ey0] = pos.endShift || [740, 300];
+    this.floorBtn = this.add.text(fx0, fy0, '[ ЦЕХ ]', { fontFamily: THEME.fontHud, fontSize: '22px', fontStyle: 'bold', color: '#ffd166', backgroundColor: '#1c1a16', padding: { x: 10, y: 4 } })
+      .setOrigin(0.5).setDepth(D.hud).setInteractive({ useHandCursor: true });
+    this.floorBtn.on('pointerdown', () => this.openFloor());
+    this.input.keyboard.on('keydown-F', () => this.openFloor());
+    this.endBtn = this.add.text(ex0, ey0, '[ ЗАВЕРШИТЬ СМЕНУ ]', { fontFamily: THEME.fontHud, fontSize: '26px', fontStyle: 'bold', color: '#ffd166', backgroundColor: '#3a2a1a', padding: { x: 14, y: 8 } })
+      .setOrigin(0.5).setDepth(D.banner).setInteractive({ useHandCursor: true }).setVisible(false);
+    this.endBtn.on('pointerdown', () => this.endShiftP2());
+    const onWake = () => {
+      this.hud.update(this.state, this.queueLeftNow(), this.total);
+      this.monitor.update(this.state, this.queueLeftNow(), this.total);
+    };
+    this.events.on('wake', onWake);
+    this.events.once('shutdown', () => this.events.off('wake', onWake));
+    attachDebugLayer(this);
+  }
+  queueLeftNow() { return this.queue.length + (this.phase === 'deciding' || this.phase === 'arriving' ? 1 : 0); }
+  openFloor() {
+    if (this.phase === 'resolving') return; // дождаться ухода посетителя
+    const data = { state: this.state, queueDone: this.phase === 'done' };
+    if (this.scene.isSleeping('Floor')) { this.scene.wake('Floor', data); this.scene.sleep(); }
+    else { this.scene.launch('Floor', data); this.scene.sleep(); }
+  }
+  endShiftP2() {
+    if (this.phase !== 'done' || this.shiftClosed) return;
+    this.shiftClosed = true;
+    const report = endDayP2(this.state);
+    this.scene.stop('Floor');
+    fx.dayEnd(this, () => this.scene.start('Report', { state: this.state, report }));
   }
 
   // ---------- кнопки-штампы ----------
@@ -181,6 +226,15 @@ export class DeskScene extends Phaser.Scene {
   }
 
   finishDay() {
+    if (this.state.p2) {
+      // часть 2: смена закрывается кнопкой, когда игрок закончил расстановку (вся очередь — обязательна)
+      this.phase = 'done';
+      this.endBtn.setVisible(true);
+      const t = tip('endShift');
+      this.showBanner({ ok: true, text: t || 'Очередь пуста. Проверьте цех и завершите смену.', moneyDelta: 0, fine: 0, bonus: 0, moraleDelta: 0 });
+      this.hud.update(this.state, 0, this.total);
+      return;
+    }
     this.phase = 'done';
     const report = endDay(this.state);
     fx.dayEnd(this, () => this.scene.start('Summary', { state: this.state, report }));
