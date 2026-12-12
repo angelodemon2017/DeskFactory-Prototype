@@ -22,6 +22,8 @@ export function drawRoomTile(scene, room, fr, tone, info) {
   g.push(scene.add.rectangle(o.x, o.y, TILE.w, TILE.h, color).setOrigin(0).setStrokeStyle(2, 0x8a7a58));
   g.push(scene.add.text(o.x + 8, o.y + 6, room.name.toUpperCase(), { fontFamily: THEME.fontHud, fontSize: '16px', fontStyle: 'bold', color: THEME.hudText }));
   g.push(scene.add.text(o.x + TILE.w - 8, o.y + 8, room.kind === 'service' ? 'сервис' : '', { fontFamily: THEME.fontHud, fontSize: '11px', color: THEME.hudMuted }).setOrigin(1, 0));
+  // профессия этой комнаты (правка Вадима: профессия = комната → 100 %, иначе 50 %)
+  g.push(scene.add.text(o.x + 8, o.y + 26, `профессия: ${room.prof}`, { fontFamily: THEME.fontHud, fontSize: '11px', color: THEME.hudMuted }));
   if (!fr.owned) {
     g.push(scene.add.text(o.x + TILE.w / 2, o.y + 96, `купить · ${info.price} $`, { fontFamily: THEME.fontHud, fontSize: '18px', fontStyle: 'bold', color: '#ffd166', backgroundColor: '#3a2a1a', padding: { x: 10, y: 6 } })
       .setOrigin(0.5).setInteractive({ useHandCursor: true }).on('pointerdown', info.onBuyRoom));
@@ -30,6 +32,13 @@ export function drawRoomTile(scene, room, fr, tone, info) {
   for (let i = 0; i < fr.seats; i++) {
     const r = seatRect(room, i);
     g.push(scene.add.rectangle(r.x, r.y, r.w, r.h, 0x000000, 0.25).setOrigin(0).setStrokeStyle(1, 0xb3a786));
+  }
+  // ожидаемый выпуск комнаты (правка Вадима), живой: пересчитывается при каждой перестановке
+  // TODO(view): вид счётчика (табло над дверью комнаты)
+  if (info.expected) {
+    const e = info.expected;
+    const label = e.kind === 'prod' ? `ожидается: ${e.output} ед.` : `сервис: сила ${Math.round((e.aura || 0) * 100)} %`;
+    g.push(scene.add.text(o.x + 8, o.y + TILE.h - 10, label, { fontFamily: THEME.fontHud, fontSize: '14px', fontStyle: 'bold', color: '#ffe9a8', backgroundColor: '#00000066', padding: { x: 4, y: 2 } }).setOrigin(0, 1));
   }
   if (info.seatPrice != null) {
     g.push(scene.add.text(o.x + TILE.w - 8, o.y + TILE.h - 8, `+место · ${info.seatPrice} $`, { fontFamily: THEME.fontHud, fontSize: '13px', color: '#ffd166', backgroundColor: '#3a2a1a', padding: { x: 6, y: 3 } })

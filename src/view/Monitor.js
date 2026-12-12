@@ -7,6 +7,8 @@ import { activeRules } from '../game/rules.js';
 import { projectedOutput } from '../game/engine.js';
 import { ROOMS } from '../config/rooms.js';
 import { roomTone, occupants } from '../game/rooms/index.js';
+import { showType } from '../game/inspection.js';
+import { moraleDeltaText } from './status.js';
 
 export class Monitor {
   constructor(scene, dayCfg, state, total) {
@@ -90,10 +92,10 @@ export class Monitor {
       `${cfg.title.split('·')[0].trim()}  ${cfg.date}`,
       '-------------------------',
       `ДЕНЬГИ   : ${s.money} $`,
-      `МОРАЛЬ   : ${s.morale}`,
+      `МОРАЛЬ   : ${s.morale}${s.p2 ? ` (${moraleDeltaText(s).short} за день)` : ''}`,
       `ЛЮДИ     : ${s.humans}`,
-      `АНДРОИДЫ : ${s.androids}`,
-      `РОБОТЫ   : ${s.robots}`,
+      ...(showType(s, 'android') ? [`АНДРОИДЫ : ${s.androids}`] : []),
+      ...(showType(s, 'robot') ? [`РОБОТЫ   : ${s.robots}`] : []),
       outLine,
       `ОЧЕРЕДЬ  : ${this.queueLeft} / ${this.total}`,
       '-------------------------',

@@ -5,9 +5,12 @@
 import { THEME } from '../theme.js';
 import { portraitKey } from '../Portrait.js';
 import { TYPE_LABEL } from '../../config/rooms.js';
-import { flawText } from '../../game/rooms/index.js';
+import { flawText, splitName } from '../../game/rooms/index.js';
 
-export const CARD = { w: 142, h: 66 };
+export const CARD = { w: 148, h: 84 }; // правка Вадима: карточки чуть больше (было 142×66)
+
+// строка «профессия · разряд» — та же на карточке, на месте и при перетаскивании (правка Вадима)
+export const gradeText = (w) => (w.grade != null ? `разряд ${w.grade}` : 'разряд —');
 
 export function portraitFor(scene, look, size = 48) {
   const manifest = scene.registry.get('manifest');
@@ -32,22 +35,27 @@ export function makeStaffCard(scene, x, y, w, { onBench = false, selected = fals
   const gloomy = onBench && w.type === 'human';
   const bg = scene.add.rectangle(0, 0, CARD.w, CARD.h, gloomy ? 0x8f97a3 : 0xe4d2ae).setOrigin(0).setStrokeStyle(selected ? 3 : 2, selected ? 0xffd166 : 0x4a3a28);
   c.add(bg);
-  const pk = portraitFor(scene, w.look, 46);
+  const pk = portraitFor(scene, w.look, 50);
   if (pk) {
-    const img = scene.add.image(4, 4, pk).setOrigin(0).setDisplaySize(46, 46);
+    const img = scene.add.image(4, 4, pk).setOrigin(0).setDisplaySize(50, 50);
     if (gloomy) img.setTint(0x8899bb);
     c.add(img);
-  } else c.add(scene.add.rectangle(4, 4, 46, 46, 0x55504a).setOrigin(0));
+  } else c.add(scene.add.rectangle(4, 4, 50, 50, 0x55504a).setOrigin(0));
   const ink = THEME.ink;
-  c.add(scene.add.text(54, 3, w.name, { fontFamily: THEME.fontDoc, fontSize: '12px', color: ink, fontStyle: 'bold', wordWrap: { width: 86 } }));
-  c.add(scene.add.text(54, 32, TYPE_LABEL[w.type], { fontFamily: THEME.fontHud, fontSize: '11px', color: '#5a4a34' }));
-  c.add(scene.add.text(54, 45, statusLine(w), { fontFamily: THEME.fontHud, fontSize: '10px', color: '#3a3226' }));
+  const tx = 58, tw = CARD.w - tx - (gloomy ? 18 : 4);
+  // имя и фамилия — отдельными строками (правка Вадима)
+  const nm = w.type === 'human' ? splitName(w.name) : { first: w.name, last: '' };
+  c.add(scene.add.text(tx, 3, nm.first, { fontFamily: THEME.fontDoc, fontSize: '12px', color: ink, fontStyle: 'bold', fixedWidth: tw }));
+  if (nm.last) c.add(scene.add.text(tx, 17, nm.last, { fontFamily: THEME.fontDoc, fontSize: '12px', color: ink, fontStyle: 'bold', fixedWidth: tw }));
+  c.add(scene.add.text(tx, 34, `${TYPE_LABEL[w.type]} · ${gradeText(w)}`, { fontFamily: THEME.fontHud, fontSize: '10px', color: '#5a4a34' }));
+  c.add(scene.add.text(tx, 48, w.prof || 'без профессии', { fontFamily: THEME.fontHud, fontSize: '11px', color: '#2a3a20', fontStyle: 'bold' }));
+  c.add(scene.add.text(4, 66, statusLine(w), { fontFamily: THEME.fontHud, fontSize: '10px', color: '#3a3226' }));
   const flaws = flawText(w);
-  if (flaws.length) c.add(scene.add.text(4, 52, '!', { fontFamily: THEME.fontHud, fontSize: '12px', color: '#a02a1a', fontStyle: 'bold' }));
-  if (w.life) c.add(scene.add.text(54, 57, w.life, { fontFamily: THEME.fontDoc, fontSize: '9px', color: '#5a4a34', fontStyle: 'italic' }).setOrigin(0, 0.5).setVisible(false));
+  if (flaws.length) c.add(scene.add.text(6, 40, '!', { fontFamily: THEME.fontHud, fontSize: '13px', color: '#ffffff', backgroundColor: '#a02a1a', fontStyle: 'bold', padding: { x: 3, y: 0 } }));
+  if (w.life) c.add(scene.add.text(tx, 57, w.life, { fontFamily: THEME.fontDoc, fontSize: '9px', color: '#5a4a34', fontStyle: 'italic' }).setOrigin(0, 0.5).setVisible(false));
   if (gloomy) {
     c.add(scene.add.text(CARD.w - 4, 3, '☁', { fontSize: '16px', color: '#2a3a5a' }).setOrigin(1, 0));
-    c.add(scene.add.text(CARD.w - 4, CARD.h - 3, 'мается', { fontFamily: THEME.fontHud, fontSize: '9px', color: '#1a2a4a' }).setOrigin(1, 1));
+    c.add(scene.add.text(CARD.w - 4, 67, 'мается', { fontFamily: THEME.fontHud, fontSize: '9px', color: '#1a2a4a' }).setOrigin(1, 0));
   }
   c.setSize(CARD.w, CARD.h);
   c.staff = w;
