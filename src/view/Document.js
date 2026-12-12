@@ -1,7 +1,7 @@
 // ДОКУМЕНТ НА СТОЛЕ: бланк (картинка) + тексты полей + фото головы из того же спрайта персонажа.
 // Фото включается флагом photo в docTypes.js; рамка лица — characters.<id>.headRect в манифесте.
 // TODO(art): когда нарисуете бланки, подгоните ROW_Y0 / ROW_STEP / COL_* и PHOTO_X/Y под свою вёрстку.
-import { DOC_TYPES } from './docTypes.js';
+import { DOC_TYPES, rowsFor } from './docTypes.js';
 import { portraitKey } from './Portrait.js';
 import { fx } from './fx.js';
 import { THEME } from './theme.js';
@@ -26,10 +26,12 @@ export class Document extends Phaser.GameObjects.Container {
     const bg = scene.add.image(0, 0, `doc_${type}`);
     const title = scene.add.text(0, -62, def.title, { fontFamily: THEME.fontDoc, fontSize: '15px', fontStyle: 'bold', color: '#f3ecd8' }).setOrigin(0.5);
     this.add([bg, title]);
-    def.rows.forEach(([label, field, fmt], i) => {
+    const rows = rowsFor(type, data, !!scene.state?.p2);
+    const step = rows.length > 4 ? Math.floor(112 / (rows.length - 1)) : ROW_STEP; // ≤4 строк — шаг как был
+    rows.forEach(([label, field, fmt], i) => {
       const raw = field ? data[field] : undefined;
       const value = fmt ? fmt(raw) : String(raw);
-      const y = ROW_Y0 + i * ROW_STEP;
+      const y = ROW_Y0 + i * step;
       const lx = hasPhoto ? COL_LABEL_PHOTO : COL_LABEL;
       const vx = hasPhoto ? COL_VALUE_PHOTO : COL_VALUE;
       this.add(scene.add.text(lx, y, label, { fontFamily: THEME.fontDoc, fontSize: '12px', color: '#6a5a42' }).setOrigin(0, 0.5));

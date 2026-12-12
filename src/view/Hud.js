@@ -2,6 +2,8 @@
 // TODO(art): можно заменить текстурой-планкой; иконки по-прежнему из manifest (icon_*).
 import { projectedOutput } from '../game/engine.js';
 import { THEME } from './theme.js';
+import { moraleDeltaText, bankruptNote } from './status.js';
+import { showType } from '../game/inspection.js';
 
 const FONT = { fontFamily: THEME.fontHud, fontSize: '17px', color: THEME.hudText, fontStyle: 'bold' };
 
@@ -54,6 +56,10 @@ export class Hud {
     this.money = scene.add.text(324, 28, '', FONT).setOrigin(0, 0.5).setDepth(D + 1);
     scene.add.image(450, 28, 'icon_morale').setDepth(D + 1);
     this.moraleBar = scene.add.graphics().setDepth(D + 1);
+    // правка Вадима: текущее значение морали и изменение за день
+    this.moraleVal = scene.add.text(532, 28, '', { ...FONT, fontSize: '13px', color: '#fff' }).setOrigin(0.5).setDepth(D + 2).setShadow(1, 1, '#000', 2, true, true);
+    this.moraleDelta = scene.add.text(597, 28, '', { ...FONT, fontSize: '13px' }).setOrigin(0, 0.5).setDepth(D + 2);
+    this.warn = scene.add.text(640, 66, '', { fontFamily: THEME.fontHud, fontSize: '14px', fontStyle: 'bold', color: '#fff', backgroundColor: '#7a1a10', padding: { x: 8, y: 4 } }).setOrigin(0.5, 0).setDepth(D + 2).setVisible(false);
     scene.add.image(640, 28, 'icon_output').setDepth(D + 1);
     this.output = scene.add.text(664, 28, '', FONT).setOrigin(0, 0.5).setDepth(D + 1);
     this.staff = scene.add.text(800, 28, '', { ...FONT, fontSize: '14px', color: THEME.hudMuted }).setOrigin(0, 0.5).setDepth(D + 1);
@@ -68,6 +74,13 @@ export class Hud {
       .lineStyle(1, 0x8a7a58, 0.8).strokeRoundedRect(472, 20, 120, 16, 2)
       .fillStyle(m < 30 ? 0x8a4030 : m < 55 ? 0xc58a00 : 0x3d6b3a)
       .fillRoundedRect(474, 22, Math.max(0, 116 * (m / 100)), 12, 2);
+    this.moraleVal.setText(`${m}`);
+    if (state.p2) {
+      const md = moraleDeltaText(state);
+      this.moraleDelta.setText(md.short).setColor(md.color);
+      const bn = bankruptNote(state);
+      this.warn.setText(bn || '').setVisible(!!bn);
+    }
     if (state.p2) {
       // часть 2: прогноза нет (ответ 40) — только план и вчерашний факт
       const last = state.lastReport ? state.lastReport.output : '—';
@@ -76,7 +89,12 @@ export class Hud {
       const out = projectedOutput(state);
       this.output.setText(`${out} / ${this.dayCfg.quota}`).setColor(out >= this.dayCfg.quota ? '#9ecb7a' : '#e0b020');
     }
-    this.staff.setText(`Люди ${state.humans}  ·  Андр. ${state.androids}  ·  Роботы ${state.robots}`);
+    // правка Вадима: пока не было ни одного андроида/робота — их нет и в статистике
+    const parts = [`Люди ${state.humans}`];
+    if (showType(state, 'android')) parts.push(`Андр. ${state.androids}`);
+    if (showType(state, 'robot')) parts.push(`Роботы ${state.robots}`);
+    this.staff.setText(parts.join('  ·  '));
+    this.staff.setX(Math.max(800, this.output.x + this.output.width + 24)); // не наезжать на план
     this.queue.setText(`В очереди: ${queueLeft} из ${queueTotal}`);
   }
 }

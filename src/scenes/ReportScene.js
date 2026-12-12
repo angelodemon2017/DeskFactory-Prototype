@@ -2,10 +2,13 @@
 // Главное — один абсурдный показатель крупно, остальное фоном. Вчерашний отчёт можно открыть из цеха (peek).
 // TODO(view): лист «как серьёзная игра» — бумага, печати, схема комнат графиком; лента новостей бегущей строкой.
 import { THEME } from '../view/theme.js';
+import { P2 } from '../config/part2.js';
 import { nextDayP2 } from '../game/day2.js';
 import { saveGame, clearSave } from '../game/save.js';
 import { tip } from '../game/tutorial.js';
 import { attachFullscreenButton } from '../view/FullscreenButton.js';
+import { deltaColor, signed } from '../view/status.js';
+import { showType } from '../game/inspection.js';
 
 export class ReportScene extends Phaser.Scene {
   constructor() { super('Report'); }
@@ -32,16 +35,37 @@ export class ReportScene extends Phaser.Scene {
       `план ${r.quota} · факт ${r.output} ${r.quotaMet ? '(выполнен)' : '(не выполнен)'}`,
       `выручка +${r.revenue} · содержание −${r.upkeep} · штраф за план −${r.quotaFine} · ремонт −${r.repairs}`,
       `приёмка: премии +${r.bonus} · штрафы −${r.fines} (ошибок ${r.mistakes})`,
-      `деньги ${r.moneyBefore} → ${r.moneyAfter} · мораль ${r.moraleBefore} → ${r.moraleAfter}`,
-      `штат: люди ${r.humans} · андроиды ${r.androids} · роботы ${r.robots}`,
+      null, // деньги и мораль — отдельной строкой с цветным изменением (ниже)
+      ['штат: люди ' + r.humans, showType(s, 'android') || r.androids ? `андроиды ${r.androids}` : null, showType(s, 'robot') || r.robots ? `роботы ${r.robots}` : null].filter(Boolean).join(' · '),
     ];
-    bg.forEach((l, i) => T(80, 184 + i * 20, l, { fontSize: '13px', color: dim }));
+    bg.forEach((l, i) => { if (l) T(80, 184 + i * 20, l, { fontSize: '13px', color: dim }); });
+    // правка Вадима: у денег и морали — изменение за день, положительное зелёным, иначе красным
+    {
+      const money0 = r.moneyDayStart ?? r.moneyBefore;
+      const parts = [
+        [`деньги ${money0} → ${r.moneyAfter} `, dim], [signed(r.moneyAfter - money0), deltaColor(r.moneyAfter - money0)],
+        [`   ·   мораль ${r.moraleBefore} → ${r.moraleAfter} `, dim], [signed(r.moraleAfter - r.moraleBefore), deltaColor(r.moraleAfter - r.moraleBefore)],
+      ];
+      let x = 80;
+      for (const [str, color] of parts) {
+        const t = T(x, 184 + 3 * 20, str, { fontSize: '13px', color, fontStyle: color === dim ? 'normal' : 'bold' });
+        x += t.width;
+      }
+    }
+    // правка Вадима: норма растёт только при выполненном плане; банкротство — с днём на исправление
+    if (!r.ending && r.nextQuota != null) {
+      T(80, 184 + 5 * 20, r.quotaMet ? `план завтра: ${r.nextQuota}${r.quotaRaised ? ' (повышен — вчерашний выполнен)' : ''}` : `план завтра: ${r.nextQuota} (не повышен — план не выполнен)`, { fontSize: '13px', color: dim });
+    }
+    if (r.bankruptWarning) {
+      T(640, 612, `⚠ КАССА В МИНУСЕ (${r.moneyAfter} $). ${r.bankruptDaysLeft} дн. на исправление: если завтра вечером деньги < 0 — банкротство.`,
+        { fontSize: '14px', fontStyle: 'bold', color: '#fff', backgroundColor: '#7a1a10', padding: { x: 8, y: 3 } }).setOrigin(0.5, 0.5).setDepth(5);
+    }
 
     // 3. схема эффективности комнат (ответ 63)
-    T(80, 296, 'КОМНАТЫ', { fontSize: '13px', fontStyle: 'bold', color: dim });
+    T(80, 306, 'КОМНАТЫ', { fontSize: '13px', fontStyle: 'bold', color: dim });
     const maxOut = Math.max(1, ...r.rooms.map((x) => x.output));
     r.rooms.forEach((room, i) => {
-      const y = 318 + i * 20;
+      const y = 326 + i * 20;
       T(80, y, room.name, { fontSize: '13px' });
       const w = room.kind === 'prod' ? Math.round(260 * room.output / maxOut) : 0;
       this.add.rectangle(180, y + 3, Math.max(2, w), 12, room.eff == null ? 0x8a8070 : room.eff >= 1.1 ? 0x2f5d2a : room.eff >= 0.9 ? 0xb08a1c : 0x8a2a1a).setOrigin(0);
@@ -76,7 +100,7 @@ export class ReportScene extends Phaser.Scene {
       this.add.rectangle(640, 360, 1180, 680, 0x0e0c0a, 0.82);
       T(640, 250, r.ending.title, { fontFamily: THEME.fontStamp, fontSize: '56px', fontStyle: 'bold', color: '#e0b020' }).setOrigin(0.5);
       T(640, 330, r.ending.text, { fontSize: '20px', color: '#e6d7b0', wordWrap: { width: 820 }, align: 'center' }).setOrigin(0.5, 0);
-      T(640, 450, `День ${r.day} · деньги ${r.moneyAfter} $ · мораль ${r.moraleAfter} · людей ${r.humans}`, { fontSize: '15px', color: '#b3a786' }).setOrigin(0.5);
+      T(640, 450, `День ${r.day} · деньги ${r.moneyAfter} $ · мораль ${r.moraleAfter} · людей ${r.humans}${r.ending.id === 'riot' ? ` · падение за день ${r.sharpDrop} (порог ${P2.RIOT_DROP_PER_DAY})` : ''}`, { fontSize: '15px', color: '#b3a786' }).setOrigin(0.5);
       label = 'СЫГРАТЬ ЗАНОВО';
       clearSave();
     }

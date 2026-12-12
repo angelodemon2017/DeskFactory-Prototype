@@ -4,7 +4,7 @@
 import { DEBUG } from '../config/debug.js';
 import { getFlags } from '../config/flags.js';
 import { computeShift, endingChecks, bench } from '../game/rooms/index.js';
-import { planFor, mixFor, queueLength, fwMin, rulesFor } from '../game/progression.js';
+import { planFor, planOf, mixFor, queueLength, fwMin, rulesFor } from '../game/progression.js';
 import { STRATEGIES, summarize } from '../game/sim.js';
 import { ROOMS, TYPE_LABEL } from '../config/rooms.js';
 import { P2 } from '../config/part2.js';
@@ -50,17 +50,17 @@ function formulaText() {
   const sh = computeShift(s, { roll: false });
   const c = endingChecks(s);
   const out = [];
-  out.push(`ДЕНЬ ${s.day}  план ${planFor(s.seed, s.day)} (потолок ${P2.PLAN_CAP})  деньги ${s.money}  мораль ${s.morale} (утром ${s.moraleDayStart})`);
+  out.push(`ДЕНЬ ${s.day}  план ${planOf(s)} (ступень ${s.planLevel ?? s.day}, растёт только при выполнении; потолок ${P2.PLAN_CAP})  деньги ${s.money}  мораль ${s.morale} (утром ${s.moraleDayStart})`);
   out.push(`прогноз без броска ±${P2.SPREAD * 100}%: ${sh.output}`);
   out.push('');
-  out.push('выпуск = база × мораль × усталость × ступор × комната × (1+соседи) × документ × бросок, затем −брак%');
+  out.push('выпуск = база × мораль × усталость × ступор × комната × профессия(1 / 0.5) × (1+соседи) × документ × бросок, затем −брак%');
   for (const room of ROOMS) {
     const ws = sh.workers.filter((w) => w.roomId === room.id);
     if (!ws.length) continue;
     out.push(`— ${room.name}`);
     for (const w of ws) {
       if (w.absent) { out.push(`   ${w.name} (${TYPE_LABEL[w.type]}): ${w.why}, 0`); continue; }
-      out.push(`   ${w.name} (${TYPE_LABEL[w.type]}): ${w.base} × ${f2(w.morale)} × ${f2(w.fatigue)} × ${f2(w.stupor)} × ${f2(w.room)} × ${f2(1 + w.neighbors)} × ${f2(w.doc)} = ${f2(w.gross)}  −${f2(w.defect)}% = ${f2(w.net)}`);
+      out.push(`   ${w.name} (${TYPE_LABEL[w.type]}): ${w.base} × ${f2(w.morale)} × ${f2(w.fatigue)} × ${f2(w.stupor)} × ${f2(w.room)} × проф ${f2(w.prof)} × ${f2(1 + w.neighbors)} × ${f2(w.doc)} = ${f2(w.gross)}  −${f2(w.defect)}% = ${f2(w.net)}`);
     }
   }
   const benchH = bench(s).filter((w) => w.type === 'human' && !w.injured).length;
@@ -81,5 +81,5 @@ function simText() {
     const rows = Object.keys(STRATEGIES).map((n) => summarize(n, DEBUG.SIM_RUNS, DEBUG.SIM_DAYS));
     simCache = rows.map((r) => `${r.name.padEnd(26)} бунт ${r.endings.riot} · банкр. ${r.endings.bankrupt} · замена ${r.endings.correct} · нет ${r.endings.none} | медиана дня ${r.medianEndDay ?? '—'} | план ${r.planHitPct}%`).join('\n');
   }
-  return `Симулятор: ${DEBUG.SIM_RUNS} сидов × до ${DEBUG.SIM_DAYS} дней (числа из src/config/part2.js)\n\n${simCache}\n\nПлан по дням (сид 1): ${Array.from({ length: 12 }, (_, i) => planFor(1, i + 1)).join(' ')}`;
+  return `Симулятор: ${DEBUG.SIM_RUNS} сидов × до ${DEBUG.SIM_DAYS} дней (числа из src/config/part2.js)\n\n${simCache}\n\nПлан по ступеням (сид 1, если план каждый день выполнен): ${Array.from({ length: 12 }, (_, i) => planFor(1, i + 1)).join(' ')}`;
 }
