@@ -4,6 +4,7 @@ import { projectedOutput } from '../game/engine.js';
 import { THEME } from './theme.js';
 import { moraleDeltaText, bankruptNote } from './status.js';
 import { showType } from '../game/inspection.js';
+import { anxietyForecast } from '../game/day2.js';
 
 const FONT = { fontFamily: THEME.fontHud, fontSize: '17px', color: THEME.hudText, fontStyle: 'bold' };
 
@@ -77,7 +78,8 @@ export class Hud {
     this.moraleVal.setText(`${m}`);
     if (state.p2) {
       const md = moraleDeltaText(state);
-      this.moraleDelta.setText(md.short).setColor(md.color);
+      const ax = anxietyForecast(state); // pt249u: прогноз от тревоги рядом с моралью
+      this.moraleDelta.setText(ax.count ? `${md.short} (вечером ${ax.morale})` : md.short).setColor(ax.count ? '#e07a6a' : md.color);
       const bn = bankruptNote(state);
       this.warn.setText(bn || '').setVisible(!!bn);
     }

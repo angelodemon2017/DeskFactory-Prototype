@@ -34,7 +34,7 @@ export function attachDebugLayer(scene) {
     };
   });
   // для автотестов (tools/shot2.mjs): верный ответ по документам
-  window.__deskDebug = { render, ui, truth: (v, day) => violations(v, day, true).length === 0 };
+  window.__deskDebug = { render, ui, truth: (v, day) => violations(v, day, true, getState()?.seed).length === 0 };
 }
 
 export function debugRefresh() { if (ui && ui.panel.style.display !== 'none' && ui.tab === 'formula') render(); }
@@ -53,7 +53,7 @@ function formulaText() {
   out.push(`ДЕНЬ ${s.day}  план ${planOf(s)} (ступень ${s.planLevel ?? s.day}, растёт только при выполнении; потолок ${P2.PLAN_CAP})  деньги ${s.money}  мораль ${s.morale} (утром ${s.moraleDayStart})`);
   out.push(`прогноз без броска ±${P2.SPREAD * 100}%: ${sh.output}`);
   out.push('');
-  out.push('выпуск = база × мораль × усталость × ступор × комната × профессия(2 / 1) × (1+соседи) × документ × бросок, затем −брак%');
+  out.push('выпуск = база × мораль × усталость × ступор × комната × профессия(1.5 / 0.75) × сервис(1+0.3·сила) × (1+соседи) × документ × бросок, затем −брак%');
   for (const room of ROOMS) {
     const ws = sh.workers.filter((w) => w.roomId === room.id);
     if (!ws.length) continue;
@@ -71,7 +71,7 @@ function formulaText() {
   const m = mixFor(s.day);
   out.push('');
   out.push(`день ${s.day}: очередь ${queueLength(s.day)}, люди/андр./роботы ${Math.round(m.human * 100)}/${Math.round(m.android * 100)}/${Math.round(m.robot * 100)} %, прошивка ≥ ${fwMin(s.day)}`);
-  out.push(`правила: ${rulesFor(s.day).map((r) => `${r.id}(${f2(r.weight)})`).join(' ')}`);
+  out.push(`правила: ${rulesFor(s.day, undefined, s.seed).map((r) => `${r.id}(${f2(r.weight)})`).join(' ')}`);
   return out.join('\n');
 }
 

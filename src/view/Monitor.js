@@ -2,6 +2,7 @@
 // Рамка экрана — layout.monitor в манифесте. Нажатие (или клавиша R) листает
 // страницы правил и переключает режим «правила / статус».
 // TODO(art): если нарисуете свой оверлей стекла — подложите PNG и оставьте только текст.
+import { anxietyForecast } from '../game/day2.js';
 import { THEME, wrapText } from './theme.js';
 import { activeRules } from '../game/rules.js';
 import { projectedOutput } from '../game/engine.js';
@@ -93,6 +94,7 @@ export class Monitor {
       '-------------------------',
       `ДЕНЬГИ   : ${s.money} $`,
       `МОРАЛЬ   : ${s.morale}${s.p2 ? ` (${moraleDeltaText(s).short} за день)` : ''}`,
+      ...(s.p2 && anxietyForecast(s).count ? [`ТРЕВОГА  : вечером ${anxietyForecast(s).morale} к морали`] : []),
       `ЛЮДИ     : ${s.humans}`,
       ...(showType(s, 'android') ? [`АНДРОИДЫ : ${s.androids}`] : []),
       ...(showType(s, 'robot') ? [`РОБОТЫ   : ${s.robots}`] : []),

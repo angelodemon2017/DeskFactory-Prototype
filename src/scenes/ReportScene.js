@@ -5,7 +5,9 @@ import { THEME } from '../view/theme.js';
 import { P2 } from '../config/part2.js';
 import { nextDayP2 } from '../game/day2.js';
 import { saveGame, clearSave } from '../game/save.js';
-import { tip } from '../game/tutorial.js';
+import { hint } from '../view/Popup.js';
+import { ROOMS } from '../config/rooms.js';
+const roomName = (id) => ROOMS.find((x) => x.id === id)?.name || id;
 import { attachFullscreenButton } from '../view/FullscreenButton.js';
 import { deltaColor, signed } from '../view/status.js';
 import { showType } from '../game/inspection.js';
@@ -68,8 +70,13 @@ export class ReportScene extends Phaser.Scene {
       const y = 326 + i * 20;
       T(80, y, room.name, { fontSize: '13px' });
       const w = room.kind === 'prod' ? Math.round(260 * room.output / maxOut) : 0;
-      this.add.rectangle(180, y + 3, Math.max(2, w), 12, room.eff == null ? 0x8a8070 : room.eff >= 1.1 ? 0x2f5d2a : room.eff >= 0.9 ? 0xb08a1c : 0x8a2a1a).setOrigin(0);
-      T(450, y, room.kind === 'prod' ? `${room.output}` : `сервис ${room.filled}/${room.seats}`, { fontSize: '12px', color: dim });
+      if (room.kind === 'prod') this.add.rectangle(180, y + 3, Math.max(2, w), 12, room.eff == null ? 0x8a8070 : room.eff >= 1.1 ? 0x2f5d2a : room.eff >= 0.9 ? 0xb08a1c : 0x8a2a1a).setOrigin(0);
+      if (room.kind === 'prod') T(450, y, `${room.output}`, { fontSize: '12px', color: dim });
+      else { // pt249u: сила сервиса (места /4) и кого усиливает
+        const pct = Math.round(100 * (room.strength || 0));
+        this.add.rectangle(180, y + 3, Math.max(2, Math.round(260 * (room.strength || 0))), 12, 0x3c5a7a).setOrigin(0);
+        T(450, y, `сила ${pct} % → ${(P2.SERVICE_TARGETS[room.id] || []).map(roomName).join(', ')}`, { fontSize: '12px', color: dim });
+      }
     });
 
     // 4. люди: потери и скамейка (раунд 3, ответ 3: всем на скамейке — плохо)
@@ -84,7 +91,8 @@ export class ReportScene extends Phaser.Scene {
     if (r.bench.length) {
       y += 6;
       T(col2, y, `☁ НА СКАМЕЙКЕ МАЮТСЯ (${r.bench.length}) — людям без дела плохо`, { fontSize: '13px', fontStyle: 'bold', color: '#2a3a5a' }); y += 20;
-      T(col2, y, r.bench.slice(0, 6).map((b) => b.name).join(', ') + (r.bench.length > 6 ? '…' : ''), { fontSize: '13px', color: '#2a3a5a', wordWrap: { width: 560 } }); y += 34;
+      T(col2, y, r.bench.slice(0, 6).map((b) => `${b.name}${b.anxiety ? ` (тревога ${b.anxiety})` : ''}`).join(', ') + (r.bench.length > 6 ? '…' : ''), { fontSize: '13px', color: '#2a3a5a', wordWrap: { width: 560 } }); y += 34;
+      if (r.anxious?.length) { T(col2, y, `Тревога сверх меры у ${r.anxious.length} — мораль ${r.anxietyMorale}`, { fontSize: '13px', fontStyle: 'bold', color: red }); y += 22; }
     }
     if (r.stuporNext) { T(col2, y, 'В цехе ступор: людей убрали слишком много за раз.', { fontSize: '13px', color: red }); y += 22; }
 
@@ -95,8 +103,10 @@ export class ReportScene extends Phaser.Scene {
     T(80, 520, r.directive, { fontSize: '14px', fontStyle: 'italic', wordWrap: { width: 520 } });
 
     // концовка
-    let label = `НАЧАТЬ ДЕНЬ ${r.day + 1} →`;
-    if (r.ending && !this.peek) {
+    let label = r.ending?.checks?.finale ? 'ДАЛЕЕ →' : `НАЧАТЬ ДЕНЬ ${r.day + 1} →`;
+    const finale = r.ending?.checks?.finale; // pt249u: особый финал — отчёт как обычно, дальше робот
+    if (finale && !this.peek) clearSave();
+    if (r.ending && !finale && !this.peek) {
       this.add.rectangle(640, 360, 1180, 680, 0x0e0c0a, 0.82);
       T(640, 250, r.ending.title, { fontFamily: THEME.fontStamp, fontSize: '56px', fontStyle: 'bold', color: '#e0b020' }).setOrigin(0.5);
       T(640, 330, r.ending.text, { fontSize: '20px', color: '#e6d7b0', wordWrap: { width: 820 }, align: 'center' }).setOrigin(0.5, 0);
@@ -109,6 +119,7 @@ export class ReportScene extends Phaser.Scene {
       .setOrigin(0.5, 1).setInteractive({ useHandCursor: true }).setDepth(10);
     const go = () => {
       if (this.peek) { this.scene.wake('Floor'); this.scene.stop(); return; }
+      if (finale) { this.scene.start('Desk', { state: s, finale: true }); return; }
       if (r.ending) { this.scene.start('Menu'); return; }
       nextDayP2(s);
       saveGame(s);
@@ -117,7 +128,6 @@ export class ReportScene extends Phaser.Scene {
     btn.once('pointerdown', go);
     this.input.keyboard.once('keydown-ENTER', go);
     attachFullscreenButton(this);
-    const t = tip('report');
-    if (t && !this.peek) T(640, 640, t, { fontSize: '13px', fontStyle: 'italic', color: dim }).setOrigin(0.5);
+    if (!this.peek) { hint(this, 'report', { x: 640, y: 560 }); if (r.rooms.some((x) => x.kind === 'service')) hint(this, 'service', { x: 640, y: 560 }); }
   }
 }
