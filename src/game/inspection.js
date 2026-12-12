@@ -100,9 +100,15 @@ function decideP2(state, visitor, decision) {
     if (valid && k === 'robot' && !P2.ROBOT_REJECT_PENALTY) {
       // правка Вадима: за отказ роботу не штрафуем (ни штрафа, ни упущенной выгоды, ни премии)
       o.text = 'Роботу отказано. Без штрафа.';
+    } else if (valid && k === 'android' && !P2.ANDROID_REJECT_PENALTY) {
+      // pt251u: то же для андроида с идеальными документами — не ошибка, денег не трогаем
+      o.text = 'Андроиду отказано. Без штрафа.';
+    } else if (valid && k === 'request') {
+      // pt251u: отказ в повышении при хороших документах — только мораль (−5), без денег; это всё же неверное решение
+      o.ok = false; o.mistake = true; morale = P2.RAISE_REJECT_MORALE;
+      o.text = `Документы были в порядке — в повышении отказано зря. Мораль ${P2.RAISE_REJECT_MORALE}, без штрафа.`;
     } else if (valid) {
       o.ok = false; o.mistake = true; o.moneyDelta = -ECON.lostOpportunity;
-      if (k === 'request') morale = -6;
       o.text = 'Документы были в порядке — отказ зря. Упущена выгода.';
     } else {
       o.bonus = ECON.bonusCorrect;

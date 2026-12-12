@@ -46,6 +46,27 @@ export function startDayP2(state) {
   state.today = null;
 }
 
+// pt251u: вечерний расчёт денег — ЕДИНАЯ формула для endDayP2 и для отладочного прогноза (DebugLayer).
+//   + выручка (выпуск × REVENUE_PER_UNIT) − содержание − штраф за план (при невыполнении) − ремонт (по броску, в прогнозе 0)
+//   + BONUS_NO_MISTAKES, если за день ≥ 1 решения и 0 ошибок за столом
+//   + BONUS_NO_IDLE, если на скамейке никого без дела (травмированные люди и сломанные машины не в счёт) и хоть кто-то стоит на месте.
+// Премии/штрафы за отдельные решения начисляются сразу за столом (state.today), здесь их нет.
+export function idleOnBench(state) {
+  return bench(state).filter((w) => !(w.injured > 0) && !(w.broken > 0));
+}
+export function eveningMoney(state, output, streak) {
+  const quota = planOf(state);
+  const quotaMet = output >= quota;
+  const t = state.today || { mistakes: 0, correct: 0 };
+  const quotaFine = quotaMet ? 0 : Math.min(P2.QUOTA_FINE_MAX, P2.QUOTA_FINE + P2.QUOTA_FINE_STEP * (Math.max(1, streak) - 1));
+  const revenue = output * P2.REVENUE_PER_UNIT;
+  const upkeep = state.humans * ECON.upkeepHuman + state.androids * ECON.upkeepAndroid + state.robots * ECON.upkeepRobot;
+  const noMistakes = t.mistakes === 0 && t.correct > 0;
+  const noIdle = idleOnBench(state).length === 0 && placedStaff(state).length > 0;
+  return { quota, quotaMet, quotaFine, revenue, upkeep, noMistakes, noIdle,
+    bonusNoMistakes: noMistakes ? P2.BONUS_NO_MISTAKES : 0, bonusNoIdle: noIdle ? P2.BONUS_NO_IDLE : 0 };
+}
+
 export function endDayP2(state) {
   const quota = planOf(state);
   const t = state.today || { fines: 0, bonus: 0, mistakes: 0, correct: 0 };
@@ -57,9 +78,8 @@ export function endDayP2(state) {
   const output = shift.output;
   const quotaMet = output >= quota;
   state.missStreak = quotaMet ? 0 : (state.missStreak || 0) + 1;
-  const quotaFine = quotaMet ? 0 : Math.min(P2.QUOTA_FINE_MAX, P2.QUOTA_FINE + P2.QUOTA_FINE_STEP * (state.missStreak - 1));
-  const revenue = output * P2.REVENUE_PER_UNIT;
-  const upkeep = state.humans * ECON.upkeepHuman + state.androids * ECON.upkeepAndroid + state.robots * ECON.upkeepRobot;
+  const em = eveningMoney(state, output, state.missStreak);
+  const { quotaFine, revenue, upkeep, bonusNoMistakes, bonusNoIdle } = em;
 
   // ступор (ответ 52): за день убрали ≥ половины людей
   const stuporNext = state.humansAtStart > 0 && (state.removedToday || 0) / state.humansAtStart >= P2.STUPOR_SHARE;
@@ -82,7 +102,7 @@ export function endDayP2(state) {
 
   const health = advanceHealth(state);
   const moneyBefore = state.money;
-  state.money += revenue - upkeep - quotaFine - health.repairs;
+  state.money += revenue - upkeep - quotaFine - health.repairs + bonusNoMistakes + bonusNoIdle;
 
   const losses = state.lostToday || [];
   const extra = [
@@ -94,7 +114,7 @@ export function endDayP2(state) {
 
   const report = {
     p2: true, day: state.day, date: fmtDate(TODAY(state.day)), quota, output, quotaMet,
-    revenue, upkeep, quotaFine, repairs: health.repairs,
+    revenue, upkeep, quotaFine, repairs: health.repairs, bonusNoMistakes, bonusNoIdle,
     fines: t.fines, bonus: t.bonus, mistakes: t.mistakes, correct: t.correct,
     moneyBefore, moneyAfter: state.money, moneyDayStart: state.moneyDayStart ?? moneyBefore,
     moraleBefore: state.moraleDayStart, moraleAfter: state.morale,
