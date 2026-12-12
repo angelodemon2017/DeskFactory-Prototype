@@ -7,8 +7,11 @@ import { P2 } from '../config/part2.js';
 import { THEME } from '../view/theme.js';
 import {
   bench, occupants, place, toBench, fire, replaceWithRobot, canReplaceOnFloor,
-  buyRoom, buySeat, roomPrice, seatPrice, restoreYesterday, roomTone, byId,
+  buyRoom, buySeat, roomPrice, seatPrice, restoreYesterday, roomTone, byId, expectedByRoom, profMatches, splitName,
 } from '../game/rooms/index.js';
+import { profShort, roomById } from '../config/rooms.js';
+import { gradeText } from '../view/floor/StaffCard.js';
+import { moraleDeltaText, bankruptNote } from '../view/status.js';
 import { dayConfig } from '../game/progression.js';
 import { tip } from '../game/tutorial.js';
 import { drawRoomTile, seatRect, SEAT, TILE } from '../view/floor/RoomTile.js';
@@ -16,7 +19,7 @@ import { makeStaffCard, portraitFor, CARD } from '../view/floor/StaffCard.js';
 import { attachFullscreenButton } from '../view/FullscreenButton.js';
 import { attachDebugLayer, debugRefresh } from '../view/DebugLayer.js';
 
-const LIST = { x: 820, y: 96, cols: 3, rows: 7, gapX: 6, gapY: 6 };
+const LIST = { x: 820, y: 96, cols: 3, rows: 6, gapX: 4, gapY: 6 }; // карточки стали больше (CARD) — 6 рядов
 const ZONES = { fire: { x: 820, y: 640, w: 210, h: 60 }, replace: { x: 1040, y: 640, w: 226, h: 60 } };
 
 export class FloorScene extends Phaser.Scene {
@@ -30,9 +33,9 @@ export class FloorScene extends Phaser.Scene {
     const onWake = (sys, data) => { if (data) { this.state = data.state; this.queueDone = !!data.queueDone; } this.refresh(); };
     this.events.on('wake', onWake);
     this.events.once('shutdown', () => this.events.off('wake', onWake));
-    this.input.on('dragstart', (p, obj) => { obj.setDepth(5000); this.dragging = obj; });
-    this.input.on('drag', (p, obj, x, y) => { obj.x = x; obj.y = y; });
-    this.input.on('dragend', (p, obj) => { this.dragging = null; this.dropAt(obj.staffId, p.x, p.y); });
+    this.input.on('dragstart', (p, obj) => { obj.setDepth(5000); this.dragging = obj; this.dragTip(obj.staffId, p.x, p.y); });
+    this.input.on('drag', (p, obj, x, y) => { obj.x = x; obj.y = y; this.dragTip(obj.staffId, p.x, p.y); });
+    this.input.on('dragend', (p, obj) => { this.dragging = null; this.dragTipObj?.destroy(); this.dragTipObj = null; this.dropAt(obj.staffId, p.x, p.y); });
     this.events.once('shutdown', () => { this.input.off('dragstart'); this.input.off('drag'); this.input.off('dragend'); });
     this.input.dragDistanceThreshold = 8; // короткий тап — выбор, а не перетаскивание
     attachFullscreenButton(this);
@@ -50,8 +53,16 @@ export class FloorScene extends Phaser.Scene {
     const cfg = dayConfig(s);
     // верхняя строка — TODO(view): та же металлическая планка, что за столом (Hud.js)
     this.add$(this.add.rectangle(0, 0, 1280, 58, 0x1c1a16).setOrigin(0));
-    this.add$(this.add.text(16, 29, `ЦЕХ · день ${s.day} · ${cfg.date}   ${s.money} $   мораль ${s.morale}   план ${cfg.quota} · вчера ${s.lastReport ? s.lastReport.output : '—'}`,
-      { fontFamily: THEME.fontHud, fontSize: '17px', fontStyle: 'bold', color: THEME.hudText }).setOrigin(0, 0.5));
+    const exp = expectedByRoom(s);
+    const md = moraleDeltaText(s);
+    const top = this.add$(this.add.text(16, 29, `ЦЕХ · день ${s.day} · ${cfg.date}   ${s.money} $   мораль ${s.morale} `,
+      { fontFamily: THEME.fontHud, fontSize: '16px', fontStyle: 'bold', color: s.money < 0 ? '#e07a6a' : THEME.hudText }).setOrigin(0, 0.5));
+    // мораль: текущее значение и изменение за сегодня (правка Вадима), зелёное > 0, иначе красное
+    const mdT = this.add$(this.add.text(top.x + top.width, 29, md.text, { fontFamily: THEME.fontHud, fontSize: '16px', fontStyle: 'bold', color: md.color }).setOrigin(0, 0.5));
+    this.add$(this.add.text(mdT.x + mdT.width + 12, 29, `план ${cfg.quota} · ожидается ${exp.total}`,
+      { fontFamily: THEME.fontHud, fontSize: '16px', fontStyle: 'bold', color: exp.total >= cfg.quota ? '#9ecb7a' : '#e0b020' }).setOrigin(0, 0.5));
+    const bn = bankruptNote(s);
+    if (bn) this.add$(this.add.text(400, 646, bn, { fontFamily: THEME.fontHud, fontSize: '14px', fontStyle: 'bold', color: '#fff', backgroundColor: '#7a1a10', padding: { x: 8, y: 4 } }).setOrigin(0.5, 0));
     this.button(1190, 29, '[ К ОКНУ ]', () => this.back(), 16);
     this.button(800, 29, 'как вчера', () => { restoreYesterday(s); this.refresh(); }, 13);
     this.button(900, 29, 'отчёт', () => this.peekReport(), 13, !s.lastReport);
@@ -66,6 +77,7 @@ export class FloorScene extends Phaser.Scene {
         onBuyRoom: () => this.act(buyRoom(s, room.id), 'buy'),
         seatPrice: fr.owned && fr.seats < P2.SEATS_MAX ? seatPrice(s, room.id) : null,
         onBuySeat: () => this.act(buySeat(s, room.id), 'buy'),
+        expected: fr.owned ? exp.rooms[room.id] : null,
       };
       drawRoomTile(this, room, fr, tone, info).forEach((o) => this.add$(o));
       if (!fr.owned) continue;
@@ -116,15 +128,40 @@ export class FloorScene extends Phaser.Scene {
   seatFigure(w, r) {
     // TODO(view): фигурка в полный рост за рабочим местом; сейчас портрет с покачиванием (ответ 63)
     const c = this.add$(this.add.container(r.x, r.y));
-    const pk = portraitFor(this, w.look, 50);
+    const pk = portraitFor(this, w.look, 44);
     const absent = w.injured || w.broken;
-    if (pk) c.add(this.add.image(2, 2, pk).setOrigin(0).setDisplaySize(50, 50).setAlpha(absent ? 0.35 : 1));
-    else c.add(this.add.rectangle(2, 2, 50, 50, 0x55504a).setOrigin(0));
-    c.add(this.add.text(SEAT.w / 2, SEAT.h - 2, w.injured ? 'травма' : w.broken ? 'поломка' : w.name.split(' ')[0], { fontFamily: THEME.fontHud, fontSize: '10px', color: THEME.hudText }).setOrigin(0.5, 1));
+    if (pk) c.add(this.add.image(5, 2, pk).setOrigin(0).setDisplaySize(44, 44).setAlpha(absent ? 0.35 : 1));
+    else c.add(this.add.rectangle(5, 2, 44, 44, 0x55504a).setOrigin(0));
+    const first = w.type === 'human' ? splitName(w.name).first : w.name;
+    c.add(this.add.text(SEAT.w / 2, 47, w.injured ? 'травма' : w.broken ? 'поломка' : first, { fontFamily: THEME.fontHud, fontSize: '9px', color: THEME.hudText }).setOrigin(0.5, 0));
+    // профессия и разряд на месте (правка Вадима); зелёный — профессия совпала (100 %), оранжевый — ½
+    const at = this.seatRoomOf(w.id);
+    const match = at && profMatches(w, at);
+    c.add(this.add.text(SEAT.w / 2, SEAT.h - 1, `${profShort(w.prof)}·${w.grade ?? '—'}${match ? '' : ' ½'}`, { fontFamily: THEME.fontHud, fontSize: '9px', fontStyle: 'bold', color: match ? '#9ecb7a' : '#ffb060' }).setOrigin(0.5, 1));
     if (this.selected === w.id) c.add(this.add.rectangle(0, 0, SEAT.w, SEAT.h).setOrigin(0).setStrokeStyle(3, 0xffd166));
     c.setSize(SEAT.w, SEAT.h);
     if (!absent) this.tweens.add({ targets: c.list[0], y: 0, duration: 600 + Math.random() * 300, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     this.draggable(c, w.id, r.x, r.y);
+  }
+
+  seatRoomOf(staffId) {
+    for (const [id, r] of Object.entries(this.state.floor.rooms)) if (r.slots.includes(staffId)) return id;
+    return null;
+  }
+
+  // подсказка при перетаскивании: кто это (профессия, разряд) и сколько даст навык в комнате под пальцем
+  // TODO(view): вид плашки
+  dragTip(staffId, x, y) {
+    const w = byId(this.state, staffId);
+    if (!w) return;
+    const t = this.targetAt(x, y);
+    let line = `${w.name} · ${w.prof || 'без профессии'} · ${gradeText(w)}`;
+    if (t?.kind === 'seat') {
+      const room = roomById(t.roomId);
+      line += profMatches(w, t.roomId) ? `\n→ ${room.name}: своя профессия, навык 100 %` : `\n→ ${room.name}: не своя профессия, навык 50 %`;
+    }
+    if (!this.dragTipObj) this.dragTipObj = this.add.text(0, 0, '', { fontFamily: THEME.fontHud, fontSize: '13px', fontStyle: 'bold', color: '#1d1a12', backgroundColor: '#ffe9a8', padding: { x: 6, y: 4 } }).setDepth(6500);
+    this.dragTipObj.setText(line).setPosition(Math.min(x + 18, 1280 - this.dragTipObj.width - 4), Math.max(4, y - 52));
   }
 
   draggable(obj, staffId, x, y) {

@@ -17,6 +17,7 @@ import { makeQueueP2 } from '../game/queue2.js';
 import { endDayP2 } from '../game/day2.js';
 import { attachDebugLayer } from '../view/DebugLayer.js';
 import { tip } from '../game/tutorial.js';
+import { markSeen } from '../game/inspection.js';
 
 // DEPTH / слоты / кнопки читаются из manifest.layout — править там, не здесь.
 const FALLBACK_DEPTH = { wall: 0, characters: 5, booth: 20, desk: 20, docs: 100, buttons: 600, bubble: 700, stamp: 950, banner: 1500, hud: 1600, overlay: 2000 };
@@ -138,6 +139,7 @@ export class DeskScene extends Phaser.Scene {
   nextVisitor() {
     if (!this.queue.length) return this.finishDay();
     this.visitor = this.queue.shift();
+    if (this.state.p2) markSeen(this.state, this.visitor); // для правила «не показывать типы, которых ещё не было»
     this.phase = 'arriving';
     this.hud.update(this.state, this.queue.length + 1, this.total);
     this.monitor.update(this.state, this.queue.length + 1, this.total);

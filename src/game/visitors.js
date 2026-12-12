@@ -8,10 +8,11 @@
 import { TODAY, DAYS, activeRules, ROBOT_MODELS } from './rules.js';
 import { makeRng } from './rng.js';
 import { lookFor } from './characters.js';
+import { PROFESSIONS } from '../config/rooms.js';
 
 const FIRST = ['Иван', 'Пётр', 'Олег', 'Анна', 'Мария', 'Сергей', 'Ольга', 'Павел', 'Нина', 'Игорь', 'Лена', 'Глеб'];
 const LAST = ['Соколов', 'Морозов', 'Орлов', 'Волков', 'Зайцев', 'Лебедев', 'Козлов', 'Белов', 'Громов', 'Фомин'];
-const SKILLS = ['Сборщик', 'Сварщик', 'Наладчик', 'Грузчик', 'Контролёр'];
+const SKILLS = PROFESSIONS; // профессии = комнаты цеха (правка Вадима)
 const ANDROID_MODELS = ['ORION-3', 'ATLAS-5', 'NOVA-2', 'ECHO-8'];
 
 const LINES = {

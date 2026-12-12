@@ -4,7 +4,7 @@
 import { P2 } from '../../config/part2.js';
 import { ROOMS, ROOM_COEF, ROOM_DEFECT, PAIRS, pairKey, AURA, BASE_OUTPUT, adjacent } from '../../config/rooms.js';
 import { moraleFactor } from '../economy.js';
-import { flawInfo } from './staff.js';
+import { flawInfo, profFactor } from './staff.js';
 import { occupants } from './floor.js';
 import { hash01 } from '../progression.js';
 
@@ -17,7 +17,7 @@ export function aurasFor(state, roomId) {
     const r = state.floor.rooms[s];
     if (!r?.owned || !r.seats) continue;
     const ws = occupants(state, s).filter(present);
-    const strength = Math.min(1, ws.reduce((a, w) => a + (AURA[s][w.type] || 0), 0) / r.seats);
+    const strength = Math.min(1, ws.reduce((a, w) => a + (AURA[s][w.type] || 0) * profFactor(w, s), 0) / r.seats);
     if (!strength) continue;
     const k = roomId === s ? P2.AURA_SAME : adjacent(roomId, s) ? P2.AURA_ADJ : 0;
     out[s] = Math.max(out[s], strength * k);
@@ -54,6 +54,7 @@ export function workerFormula(state, w, roomId, { roll }) {
   f.fatigue = w.type === 'human' ? 1 - P2.FATIGUE_OUTPUT * (w.fatigue || 0) : 1;
   f.stupor = w.type === 'human' && state.stupor ? P2.STUPOR_OUTPUT : 1;
   f.room = room.kind === 'prod' ? ROOM_COEF[roomId][w.type] : 0;
+  f.prof = profFactor(w, roomId); // правка Вадима: профессия = комната → 100 %, иначе 50 %
   const nb = neighbors(state, roomId, w);
   let nbSum = 0, defAdd = 0;
   for (const n of nb) {
@@ -64,7 +65,7 @@ export function workerFormula(state, w, roomId, { roll }) {
   f.neighbors = Math.max(-P2.NEIGHBOR_CLAMP, Math.min(P2.NEIGHBOR_CLAMP, nbSum));
   f.doc = (w.mod || 1) * w.flaws.reduce((a, id) => a * (flawInfo(id)?.output || 1), 1);
   f.spread = roll ? 1 + (hash01(state.seed, 'spread', state.day, w.id) * 2 - 1) * P2.SPREAD : 1;
-  f.gross = f.base * f.morale * f.fatigue * f.stupor * f.room * (1 + f.neighbors) * f.doc * f.spread;
+  f.gross = f.base * f.morale * f.fatigue * f.stupor * f.room * f.prof * (1 + f.neighbors) * f.doc * f.spread;
   const rd = ROOM_DEFECT[roomId] || {};
   f.defect = Math.max(0, Math.min(60, P2.BASE_DEFECT + (rd['*'] || 0) + (rd[w.type] || 0) + defAdd));
   f.net = f.gross * (1 - f.defect / 100);
@@ -99,7 +100,7 @@ export function computeShift(state, { roll = true } = {}) {
     const out = ws.reduce((a, f) => a + f.net, 0);
     const prodWs = ws.filter((f) => !f.absent);
     const eff = prodWs.length && r.kind === 'prod'
-      ? prodWs.reduce((a, f) => a + f.room * (1 + f.neighbors), 0) / prodWs.length : null;
+      ? prodWs.reduce((a, f) => a + f.room * f.prof * (1 + f.neighbors), 0) / prodWs.length : null;
     rooms.push({ id: r.id, name: r.name, kind: r.kind, seats: fr.seats, filled: ws.length, output: out, eff });
   }
   const output = Math.round(workers.reduce((a, f) => a + f.net, 0));
@@ -112,6 +113,18 @@ export function roomTone(state, roomId) {
   if (r.kind !== 'prod') return occupants(state, roomId).length ? 'ok' : null;
   const ws = occupants(state, roomId).filter(present);
   if (!ws.length) return null;
-  const eff = ws.map((w) => workerFormula(state, w, roomId, { roll: false })).reduce((a, f) => a + f.room * (1 + f.neighbors), 0) / ws.length;
+  const eff = ws.map((w) => workerFormula(state, w, roomId, { roll: false })).reduce((a, f) => a + f.room * f.prof * (1 + f.neighbors), 0) / ws.length;
   return eff >= 1.1 ? 'good' : eff >= 0.9 ? 'ok' : 'bad';
+}
+
+// Правка Вадима: ожидаемый выпуск каждой комнаты (без броска ±20 %), та же формула, что и в конце смены.
+// Для сервисных комнат — сила ауры 0..1 (выпуска у них нет).
+export function expectedByRoom(state) {
+  const sh = computeShift(state, { roll: false });
+  const out = {};
+  for (const r of sh.rooms) {
+    const strength = r.kind === 'service' ? aurasFor(state, r.id)[r.id] || 0 : null;
+    out[r.id] = { output: Math.round(r.output), kind: r.kind, eff: r.eff, aura: strength };
+  }
+  return { rooms: out, total: sh.output };
 }
