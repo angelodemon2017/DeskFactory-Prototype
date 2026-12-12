@@ -53,7 +53,10 @@ export const PROF_LINES = {
 };
 
 // Фраза по профессии. Нет профессии — null (сработает общий пул из visitors.js).
+export const PROCRASTINATOR_LINES = ['Я по объявлению. Но можно я начну с понедельника?', 'Работать люблю. Особенно завтра.', 'Повышение? Да я ещё и не начинал толком...'];
+
 export function profLine(rand, kind, prof) {
+  if (prof === 'Прокрастинатор') return rand.pick(PROCRASTINATOR_LINES);
   const pool = PROF_LINES[roomOfProf(prof)];
   if (!pool) return null;
   const list = kind === 'request' ? pool.request : kind === 'human' ? pool.human : pool.machine;

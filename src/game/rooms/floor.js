@@ -112,10 +112,9 @@ export function replaceWithRobot(state, staffId, how = 'заменён робо�
 
 // ---------- покупки (ответ 56: только комнаты и места) ----------
 export const roomPrice = (roomId) => roomById(roomId).price;
-export function seatPrice(state, roomId) {
-  const r = state.floor.rooms[roomId];
-  const bought = Math.max(0, r.seats - P2.SEATS_START);
-  return P2.SEAT_PRICE + P2.SEAT_PRICE_STEP * bought;
+// pt249u: цена места общая на весь цех и растёт с каждой покупкой (в любой комнате): 120, 160, 200, …
+export function seatPrice(state) {
+  return P2.SEAT_PRICE + P2.SEAT_PRICE_STEP * (state.seatsBought || 0);
 }
 export function buyRoom(state, roomId) {
   const r = state.floor.rooms[roomId];
@@ -130,9 +129,10 @@ export function buySeat(state, roomId) {
   const r = state.floor.rooms[roomId];
   if (!r?.owned) return { ok: false, why: 'комната не куплена' };
   if (r.seats >= P2.SEATS_MAX) return { ok: false, why: 'максимум мест' };
-  const price = seatPrice(state, roomId);
+  const price = seatPrice(state);
   if (state.money < price) return { ok: false, why: 'не хватает денег' };
   state.money -= price;
+  state.seatsBought = (state.seatsBought || 0) + 1;
   r.seats += 1; r.slots.push(null);
   return { ok: true, moneyDelta: -price };
 }

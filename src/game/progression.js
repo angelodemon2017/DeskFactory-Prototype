@@ -27,13 +27,14 @@ export function planFor(seed, day) {
 }
 // Правка Вадима: норма растёт ТОЛЬКО если вчерашний план выполнен; иначе остаётся прежней.
 // state.planLevel — номер ступени кривой (1 = день 1), state.quota — текущая норма.
-export const planOf = (state) => state.quota ?? planFor(state.seed, state.planLevel ?? state.day);
-export function advancePlan(state, quotaMet) {
+export const planOf = (state) => state.quota ?? P2.PLAN_START;
+export function advancePlan(state, quotaMet, output = 0) {
   if (state.planLevel == null) state.planLevel = state.day;
-  if (state.quota == null) state.quota = planFor(state.seed, state.planLevel);
+  if (state.quota == null) state.quota = P2.PLAN_START;
   if (!quotaMet) return { raised: false, quota: state.quota };
+  // pt249u: факт + 5, но не больше плана × 1.5 и не выше предела; не ниже прежнего
   state.planLevel += 1;
-  const next = Math.max(state.quota, planFor(state.seed, state.planLevel)); // не ниже прежней из-за разброса ±5 %
+  const next = Math.max(state.quota, Math.min(output + P2.PLAN_STEP_OVER_OUTPUT, Math.floor(state.quota * P2.PLAN_MAX_GROWTH), P2.PLAN_CAP));
   const raised = next > state.quota;
   state.quota = next;
   return { raised, quota: next };
@@ -86,10 +87,40 @@ const TYPE_RULE = {
   corrupt: () => {},
 };
 
-export function rulesFor(day, kind) {
+// pt249u: на 4-й день — случайное (на партию) правило номера паспорта. Варианты:
+//   even — серия (первые 2 цифры) чётная;  min — серия не меньше K (K = 20…70);  last — номер не оканчивается на D.
+export function docNumVariant(seed) {
+  const t = hash01(seed ?? 1, 'docnum');
+  if (t < 1 / 3) return { v: 'even' };
+  if (t < 2 / 3) return { v: 'min', k: 20 + Math.floor(hash01(seed ?? 1, 'docnum-k') * 51) };
+  return { v: 'last', d: Math.floor(hash01(seed ?? 1, 'docnum-d') * 10) };
+}
+const series = (v) => Number(String(v.docs.passport.id).slice(0, 2));
+const lastDigit = (v) => Number(String(v.docs.passport.id).slice(-1));
+const setSeries = (v, n) => { v.docs.passport.id = `${String(n).padStart(2, '0')}${String(v.docs.passport.id).slice(2)}`; };
+const setLast = (v, d) => { const s = String(v.docs.passport.id); v.docs.passport.id = s.slice(0, -1) + d; };
+export function docNumRule(seed) {
+  const p = docNumVariant(seed);
+  const base = { id: 'docNum', kinds: ['human'] };
+  if (p.v === 'even') return { ...base, text: 'Серия паспорта (первые 2 цифры) — чётное число.',
+    check: (v) => (series(v) % 2 ? `серия ${series(v)} нечётная` : null),
+    fix: (v) => { if (series(v) % 2) setSeries(v, series(v) === 99 ? 98 : series(v) + 1); },
+    corrupt: (v, ctx, rand) => { setSeries(v, rand.int(5, 49) * 2 + 1); } };
+  if (p.v === 'min') return { ...base, text: `Серия паспорта — не меньше ${p.k}.`,
+    check: (v) => (series(v) < p.k ? `серия ${series(v)} < ${p.k}` : null),
+    fix: (v, rand) => { if (series(v) < p.k) setSeries(v, rand.int(p.k, 99)); },
+    corrupt: (v, ctx, rand) => { setSeries(v, rand.int(10, p.k - 1)); } };
+  return { ...base, text: `Номер паспорта не оканчивается на ${p.d}.`,
+    check: (v) => (lastDigit(v) === p.d ? `номер оканчивается на ${p.d}` : null),
+    fix: (v) => { if (lastDigit(v) === p.d) setLast(v, (p.d + 1) % 10); },
+    corrupt: (v) => { setLast(v, p.d); } };
+}
+
+export function rulesFor(day, kind, seed) {
   const list = RULES.filter((r) => !r.id.startsWith('fw')).map((r) => ({ ...r }));
   list.push(fwRule(day));
   list.push({ ...TYPE_RULE });
+  list.push(docNumRule(seed));
   return list
     .map((r) => ({ ...r, weight: ruleWeight(r.id, day) }))
     .filter((r) => r.weight > 0 && (!kind || r.kinds.includes(kind)));
@@ -109,16 +140,15 @@ export const directiveFor = (seed, day) => DIRECTIVES[Math.floor(hash01(seed, 'd
 export function dayConfig(state) {
   const day = state.day;
   const quota = planOf(state);
-  const rules = rulesFor(day);
+  const rules = rulesFor(day, undefined, state.seed);
   return {
     day, quota,
     date: fmtDate(TODAY(day)),
     title: `ДЕНЬ ${day} · Цех`,
     memo: directiveFor(state.seed, day),
-    howTo: day === 1
-      ? 'Документы можно двигать. Сверяйте с правилами и жмите ОДОБРИТЬ или ОТКАЗАТЬ. Принятые идут в общий список цеха — расставьте их по местам (кнопка ЦЕХ).'
-      : null,
+    howTo: null, // pt249u: подсказка «как играть» — окошком с «ОК» (tutorial.howTo), не на мониторе
     rulesText: rules.map((r) => r.text),
+    rules: rules.map((r) => ({ id: r.id, text: r.text })),
   };
 }
 
