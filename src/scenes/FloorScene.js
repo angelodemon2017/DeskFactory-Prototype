@@ -134,10 +134,10 @@ export class FloorScene extends Phaser.Scene {
     else c.add(this.add.rectangle(5, 2, 44, 44, 0x55504a).setOrigin(0));
     const first = w.type === 'human' ? splitName(w.name).first : w.name;
     c.add(this.add.text(SEAT.w / 2, 47, w.injured ? 'травма' : w.broken ? 'поломка' : first, { fontFamily: THEME.fontHud, fontSize: '9px', color: THEME.hudText }).setOrigin(0.5, 0));
-    // профессия и разряд на месте (правка Вадима); зелёный — профессия совпала (100 %), оранжевый — ½
+    // профессия и разряд на месте (правка Вадима); зелёный «×2» — профессия совпала (200 %), нейтральный — другая профессия (100 %)
     const at = this.seatRoomOf(w.id);
     const match = at && profMatches(w, at);
-    c.add(this.add.text(SEAT.w / 2, SEAT.h - 1, `${profShort(w.prof)}·${w.grade ?? '—'}${match ? '' : ' ½'}`, { fontFamily: THEME.fontHud, fontSize: '9px', fontStyle: 'bold', color: match ? '#9ecb7a' : '#ffb060' }).setOrigin(0.5, 1));
+    c.add(this.add.text(SEAT.w / 2, SEAT.h - 1, `${profShort(w.prof)}·${w.grade ?? '—'}${match ? ' ×2' : ''}`, { fontFamily: THEME.fontHud, fontSize: '9px', fontStyle: 'bold', color: match ? '#9ecb7a' : '#d8d0c0' }).setOrigin(0.5, 1));
     if (this.selected === w.id) c.add(this.add.rectangle(0, 0, SEAT.w, SEAT.h).setOrigin(0).setStrokeStyle(3, 0xffd166));
     c.setSize(SEAT.w, SEAT.h);
     if (!absent) this.tweens.add({ targets: c.list[0], y: 0, duration: 600 + Math.random() * 300, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
@@ -158,7 +158,7 @@ export class FloorScene extends Phaser.Scene {
     let line = `${w.name} · ${w.prof || 'без профессии'} · ${gradeText(w)}`;
     if (t?.kind === 'seat') {
       const room = roomById(t.roomId);
-      line += profMatches(w, t.roomId) ? `\n→ ${room.name}: своя профессия, навык 100 %` : `\n→ ${room.name}: не своя профессия, навык 50 %`;
+      line += profMatches(w, t.roomId) ? `\n→ ${room.name}: своя профессия, навык 200 %` : `\n→ ${room.name}: не своя профессия, навык 100 %`;
     }
     if (!this.dragTipObj) this.dragTipObj = this.add.text(0, 0, '', { fontFamily: THEME.fontHud, fontSize: '13px', fontStyle: 'bold', color: '#1d1a12', backgroundColor: '#ffe9a8', padding: { x: 6, y: 4 } }).setDepth(6500);
     this.dragTipObj.setText(line).setPosition(Math.min(x + 18, 1280 - this.dragTipObj.width - 4), Math.max(4, y - 52));
