@@ -10,15 +10,15 @@ import { P2 } from '../config/part2.js';
 
 // Нарушения правил у посетителя на данный день (пустой массив = документы в порядке).
 // p2 = true — правила части 2 (плавные, progression.rulesFor), иначе таблица части 1.
-export function violations(visitor, day, p2 = false) {
+export function violations(visitor, day, p2 = false, seed) {
   const ctx = { today: TODAY(day) };
-  const rules = p2 ? rulesFor(day, visitor.kind) : activeRules(day, visitor.kind);
+  const rules = p2 ? rulesFor(day, visitor.kind, seed) : activeRules(day, visitor.kind);
   return rules.map((r) => r.check(visitor, ctx)).filter(Boolean);
 }
 // id нарушенных правил — в цех они идут «изъянами» (часть 2)
-export function violatedIds(visitor, day) {
+export function violatedIds(visitor, day, seed) {
   const ctx = { today: TODAY(day) };
-  return rulesFor(day, visitor.kind).filter((r) => r.check(visitor, ctx)).map((r) => r.id);
+  return rulesFor(day, visitor.kind, seed).filter((r) => r.check(visitor, ctx)).map((r) => r.id);
 }
 
 export const canReplace = (state, visitor) => visitor.kind === 'request' && state.day >= 2 && state.humans > 0;
@@ -74,7 +74,7 @@ export function decide(state, visitor, decision) {
 // рост морали ограничен дневным лимитом, «заменить» убирает конкретного просителя.
 function decideP2(state, visitor, decision) {
   markSeen(state, visitor);
-  const bad = violations(visitor, state.day, true);
+  const bad = violations(visitor, state.day, true, state.seed);
   const valid = bad.length === 0;
   const o = { ok: true, mistake: false, text: '', moneyDelta: 0, moraleDelta: 0, fine: 0, bonus: 0 };
   const k = visitor.kind;
@@ -92,7 +92,7 @@ function decideP2(state, visitor, decision) {
     } else {
       const cost = k === 'human' ? ECON.hireHuman : k === 'android' ? ECON.buyAndroid : ECON.buyRobot;
       o.moneyDelta = -cost;
-      hireP2(state, visitor, valid ? [] : violatedIds(visitor, state.day));
+      hireP2(state, visitor, valid ? [] : violatedIds(visitor, state.day, state.seed));
       if (valid) { o.bonus = ECON.bonusCorrect; o.text = 'Принят. Ждёт в общем списке цеха.'; }
       else { o.ok = false; o.mistake = true; o.fine = ECON.fineMistake; morale = -2; o.text = `Ошибка: ${bad[0]}. Штраф — а работник уже в штате.`; }
     }

@@ -5,11 +5,11 @@ import { ECON } from './economy.js';
 import { applyPassive, applyMorale } from './morale.js';
 import { planFor, planOf, advancePlan, directiveFor } from './progression.js';
 import { TODAY, fmtDate } from './rules.js';
-import { startingStaff, syncCounts, setProf } from './rooms/staff.js';
+import { startingStaff, syncCounts, anxietyLimit } from './rooms/staff.js';
 import { emptyFloor, bench, placedStaff, snapshot } from './rooms/floor.js';
 import { computeShift } from './rooms/tally.js';
 import { advanceHealth } from './rooms/health.js';
-import { checkEnding } from './rooms/finale.js';
+import { checkEnding, FINALE } from './rooms/finale.js';
 import { newsFor, highlightFor } from './events.js';
 
 export function newStateP2(seed) {
@@ -19,13 +19,14 @@ export function newStateP2(seed) {
     humans: 0, androids: 0, robots: 0,
     roster: [], nextId: 1, floor: emptyFloor(),
     history: [], over: null, ending: null, missStreak: 0,
-    planLevel: 1, quota: planFor(seed, 1), bankruptDays: 0, seen: { android: false, robot: false },
+    planLevel: 1, quota: P2.PLAN_START, bankruptDays: 0, seen: { android: false, robot: false },
+    seatsBought: 0, knownRules: [],
   };
   state.roster = startingStaff(state, ECON.startHumans);
   if (P2.START_HUMANS_PLACED) {
     const seats = [];
     for (const [id, r] of Object.entries(state.floor.rooms)) if (r.owned) r.slots.forEach((_, i) => seats.push([id, i]));
-    state.roster.forEach((w, i) => { if (seats[i]) { state.floor.rooms[seats[i][0]].slots[seats[i][1]] = w.id; setProf(w, seats[i][0]); } });
+    state.roster.forEach((w, i) => { if (seats[i]) state.floor.rooms[seats[i][0]].slots[seats[i][1]] = w.id; }); // pt249u: прокрастинаторы остаются прокрастинаторами
   }
   syncCounts(state);
   startDayP2(state);
@@ -74,6 +75,10 @@ export function endDayP2(state) {
   const moraleBeforePassive = state.morale;
   state.moraleBeforePassive = moraleBeforePassive;
   applyPassive(state, passive);
+  // pt249u: очки тревоги — человек без травмы на скамейке в конце дня +1; отработал смену — 0.
+  // Больше лимита (2, у прокрастинатора 3) → −1 к морали от каждого такого. Фон: в «резкое» падение (бунт) не входит.
+  const anxious = anxietyTick(state);
+  if (anxious.length) applyMorale(state, P2.ANXIETY_MORALE * anxious.length);
 
   const health = advanceHealth(state);
   const moneyBefore = state.money;
@@ -96,10 +101,12 @@ export function endDayP2(state) {
     moralePassive: state.morale - moraleBeforePassive,
     sharpDrop: state.moraleDayStart - moraleBeforePassive,
     humans: state.humans, androids: state.androids, robots: state.robots,
-    rooms: shift.rooms.map((r) => ({ id: r.id, name: r.name, kind: r.kind, output: Math.round(r.output), eff: r.eff, filled: r.filled, seats: r.seats })),
+    rooms: shift.rooms.map((r) => ({ id: r.id, name: r.name, kind: r.kind, output: Math.round(r.output), eff: r.eff, filled: r.filled, seats: r.seats, strength: r.strength })),
     workers: shift.workers.map((f) => ({ id: f.id, name: f.name, type: f.type, roomId: f.roomId, net: Math.round(f.net), absent: f.absent })),
     // раунд 3, ответ 3: всем, кто на скамейке, — плохо; это видно в отчёте
-    bench: benchHumans.map((w) => ({ name: w.name, life: w.life })),
+    bench: benchHumans.map((w) => ({ name: w.name, life: w.life, anxiety: w.anxiety || 0 })),
+    anxious: anxious.map((w) => ({ name: w.name, anxiety: w.anxiety })),
+    anxietyMorale: anxious.length ? P2.ANXIETY_MORALE * anxious.length : 0,
     losses,
     health: health.events,
     stuporNext,
@@ -108,7 +115,9 @@ export function endDayP2(state) {
   };
   state.stupor = stuporNext;
   state.floor.yesterday = snapshot(state);
-  report.ending = checkEnding(state);
+  state.lastOutput = output;
+  report.ending = checkEnding(state, { output });
+  if (report.ending?.checks?.finale) report.directive = FINALE.directive; // pt249u: поздравление от руководства
   if (report.ending) { state.ending = report.ending; state.over = report.ending.id; }
   // правка Вадима: банкротство — с одним днём на исправление (P2.BANKRUPT_GRACE_DAYS)
   if (!report.ending && state.money < 0) state.bankruptDays = (state.bankruptDays || 0) + 1;
@@ -117,13 +126,32 @@ export function endDayP2(state) {
   report.bankruptDaysLeft = report.bankruptWarning ? Math.max(0, P2.BANKRUPT_GRACE_DAYS - state.bankruptDays + 1) : 0;
   // правка Вадима: норма на завтра растёт только при выполненном плане
   if (!report.ending) {
-    const p = advancePlan(state, quotaMet);
+    const p = advancePlan(state, quotaMet, output);
     report.nextQuota = p.quota; report.quotaRaised = p.raised;
   }
   state.history.push(report);
   state.lastReport = report;
   state.today = null;
   return report;
+}
+
+// Очки тревоги (pt249u). Возвращает тех, кто сегодня роняет мораль.
+export function anxietyTick(state) {
+  const onBench = new Set(bench(state).map((w) => w.id));
+  const out = [];
+  for (const w of state.roster) {
+    if (w.type !== 'human') continue;
+    if (onBench.has(w.id) && !w.injured) {
+      w.anxiety = (w.anxiety || 0) + 1;
+      if (w.anxiety > anxietyLimit(w)) out.push(w);
+    } else if (!onBench.has(w.id)) w.anxiety = 0;
+  }
+  return out;
+}
+// Прогноз на сегодняшний вечер: сколько морали уронят люди со скамейки (для HUD/цеха/карточки)
+export function anxietyForecast(state) {
+  const list = bench(state).filter((w) => w.type === 'human' && !w.injured && (w.anxiety || 0) + 1 > anxietyLimit(w));
+  return { count: list.length, morale: list.length ? P2.ANXIETY_MORALE * list.length : 0, ids: list.map((w) => w.id) };
 }
 
 // Следующее утро (вызывает ReportScene перед новым днём).
