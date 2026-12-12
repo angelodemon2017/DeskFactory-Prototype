@@ -110,3 +110,20 @@
 3. Сначала открыть этот DESIGN.md и карту модулей — куда идти и что не трогать.
 4. Точки арта и вёрстки — `assets/manifest.json` и `TODO(art|animation|sound|view)` (`rg "TODO\(" src`).
 5. После правки логики: `npm run balance`. После вида — `tools/shot.mjs` или ручной проход смены с `?seed=14`.
+
+## Правки Вадима (12.12.2026, часть 2 «Цех», `?management=1`)
+Проверка: `node tools/verify_edits.mjs` (16 проверок). Все числа — `src/config/part2.js`, `src/config/rooms.js`.
+- Отказ роботу — без штрафа (`P2.ROBOT_REJECT_PENALTY=false`, `inspection.js`).
+- Норма растёт только после выполненного плана (`progression.advancePlan`, `state.planLevel/quota`).
+- Имя и Фамилия — две строки на бланках (`view/docTypes.js`) и на карточке.
+- Карточки 148×84 (было 142×66), 6 рядов в общем списке.
+- Банкротство: 1 день на исправление (`P2.BANKRUPT_GRACE_DAYS`, `state.bankruptDays`, плашка в HUD/цехе/отчёте).
+- Вид ≠ тип в документах = ошибка (правило `typeMatch` в `progression.rulesFor`, с дня `P2.TYPE_RULE_FROM`).
+- Профессии = комнаты 1:1 (`ROOMS[].prof`), фразы по профессии (`game/phrases.js`).
+- Разряд и профессия: карточка, место в комнате, плашка при перетаскивании.
+- Профессия = комната → навык 100 %, иначе 50 % (`P2.PROF_MATCH/PROF_MISMATCH`, `tally.workerFormula`, та же формула в прогнозе комнат).
+- Андроиды/роботы не показываются в статистике, пока не появились (`inspection.showType`).
+- Очередь 4 → 7 (было 6 → 9): `P2.QUEUE_MIN/MAX`.
+- Отчёт: изменение денег и морали цветом; HUD/цех/CRT: мораль и изменение за день (`view/status.js`).
+- Ожидаемый выпуск в каждой комнате (`tally.expectedByRoom`).
+- Порог бунта 10 → 20 (`P2.RIOT_DROP_PER_DAY`).
