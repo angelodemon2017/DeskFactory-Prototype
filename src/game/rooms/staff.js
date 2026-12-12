@@ -2,7 +2,8 @@
 // Ошибки приёмки (нарушенные правила) идут в цех как «изъяны» (P2.FLAWS).
 // TODO(view): карточка работника — src/view/floor/StaffCard.js.
 import { P2 } from '../../config/part2.js';
-import { staffTypeOf, lookFor } from '../characters.js';
+import { staffTypeOf, lookFor, profOfDocs, gradeOfDocs } from '../characters.js';
+import { profOfRoom, roomOfProf } from '../../config/rooms.js';
 import { baseHuman } from '../visitors.js';
 import { makeRng } from '../rng.js';
 
@@ -25,6 +26,7 @@ export function nameOf(v) {
 function docMod(type, docs) {
   if (type === 'human' && docs.resume) return 1 + 0.05 * (Math.max(1, Math.min(6, docs.resume.grade)) - 4.5);
   if (type === 'android' && docs.cert?.firmware) return Math.max(0.9, Math.min(1.1, 1 + 0.05 * (parseFloat(docs.cert.firmware) - 2.7)));
+  if (type === 'robot' && docs.techsheet?.grade) return 1 + 0.05 * (Math.max(1, Math.min(6, docs.techsheet.grade)) - 4.5);
   return 1;
 }
 
@@ -34,6 +36,8 @@ export function newStaff(state, { type, name, look, docs, flaws = [], day }) {
   return {
     id, type, name, look, docs, flaws,
     mod: docMod(type, docs || {}),
+    prof: profOfDocs(docs || {}),            // профессия (= комната, config/rooms.js)
+    grade: gradeOfDocs(type, docs || {}),    // разряд
     life: type === 'human' ? r.pick(LIFE_LINES) : null,
     fatigue: 0, injured: 0, broken: 0,
     lastOutput: null, hiredDay: day,
@@ -58,6 +62,22 @@ export function startingStaff(state, n) {
     list.push(newStaff(state, { type: 'human', name: b.docs.passport.name, look: lookFor(rand, 'human'), docs: b.docs, day: 0 }));
   }
   return list;
+}
+
+// Правка Вадима: профессия совпала с комнатой — навык на 100 %, иначе на 50 %.
+export const profMatches = (w, roomId) => !!w?.prof && roomOfProf(w.prof) === roomId;
+export const profFactor = (w, roomId) => (profMatches(w, roomId) ? P2.PROF_MATCH : P2.PROF_MISMATCH);
+// Имя и фамилия — два поля (правка Вадима). Внутри имя хранится одной строкой «Имя Фамилия».
+export function splitName(name = '') {
+  const i = name.indexOf(' ');
+  return i < 0 ? { first: name, last: '' } : { first: name.slice(0, i), last: name.slice(i + 1) };
+}
+// стартовому человеку — профессия комнаты, где он стоит с утра дня 1
+export function setProf(w, roomId) {
+  const prof = profOfRoom(roomId);
+  if (!prof) return;
+  w.prof = prof;
+  if (w.docs?.resume) w.docs.resume.skill = prof;
 }
 
 export const flawInfo = (id) => P2.FLAWS[id] || null;

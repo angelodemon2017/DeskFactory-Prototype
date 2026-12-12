@@ -2,9 +2,9 @@
 // state.floor.rooms[id] = { owned, seats, slots: [staffId|null, ...] }
 // Общий список (скамейка) = все из штата, кого нет в слотах.
 import { P2 } from '../../config/part2.js';
-import { ROOMS, roomById, ROOM_COEF, BASE_OUTPUT } from '../../config/rooms.js';
+import { ROOMS, roomById, ROOM_COEF, BASE_OUTPUT, profOfRoom } from '../../config/rooms.js';
 import { applyMorale } from '../morale.js';
-import { newStaff, syncCounts, byId } from './staff.js';
+import { newStaff, syncCounts, byId, profFactor } from './staff.js';
 import { lookFor } from '../characters.js';
 import { makeRng } from '../rng.js';
 
@@ -96,7 +96,8 @@ export function replaceWithRobot(state, staffId, how = 'заменён робо�
   const rand = makeRng((state.seed * 131 + state.nextId * 17) >>> 0);
   const robot = newStaff(state, {
     type: 'robot', name: `R-${rand.int(100, 999)}`, look: lookFor(rand, 'robot'),
-    docs: { techsheet: { model: 'R-7 Погрузчик', volts: 380, weight: 240 } }, day: state.day,
+    // робот-замена настроен под работу того, кого заменил: профессия места (или его профессия), разряд 4
+    docs: { techsheet: { model: 'R-7 Погрузчик', volts: 380, weight: 240, prof: (at && profOfRoom(at.roomId)) || w.prof, grade: 4 } }, day: state.day,
   });
   state.roster.push(robot);
   if (at) state.floor.rooms[at.roomId].slots[at.slot] = robot.id;
@@ -169,7 +170,7 @@ export function autoArrange(state) {
   const pairs = [];
   for (const w of state.roster) {
     if (w.injured || w.broken) continue;
-    for (const s of seats) pairs.push({ w, s, v: ROOM_COEF[s.id][w.type] * BASE_OUTPUT[w.type] });
+    for (const s of seats) pairs.push({ w, s, v: ROOM_COEF[s.id][w.type] * BASE_OUTPUT[w.type] * profFactor(w, s.id) });
   }
   pairs.sort((a, b) => b.v - a.v);
   const usedW = new Set(), usedS = new Set();
