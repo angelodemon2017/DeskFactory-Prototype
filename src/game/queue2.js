@@ -4,6 +4,8 @@ import { makeRng } from './rng.js';
 import { TODAY } from './rules.js';
 import { baseHuman, baseAndroid, baseRobot, lineFor } from './visitors.js';
 import { lookFor } from './characters.js';
+import { PROFESSIONS } from '../config/rooms.js';
+import { profLine } from './phrases.js';
 import { P2 } from '../config/part2.js';
 import { queueLength, mixFor, badShare, disguiseShare, rulesFor, fwMin } from './progression.js';
 
@@ -25,14 +27,20 @@ export function makeVisitorP2(rand, day, kind, staff) {
   const minFw10 = Math.round(fwMin(day) * 10);
   const base = kind === 'android' ? baseAndroid(rand, day, minFw10) : kind === 'robot' ? baseRobot(rand, day) : baseHuman(rand, day, kind);
   const v = { kind, look: base.look, docs: base.docs, line: lineFor(rand, kind, day) };
+  // профессия (= комната) у всех типов; у робота ещё разряд в тех-листе (правки Вадима)
+  if (kind === 'android') v.docs.serial.prof = rand.pick(PROFESSIONS);
+  if (kind === 'robot') { v.docs.techsheet.prof = rand.pick(PROFESSIONS); v.docs.techsheet.grade = rand.int(2, 6); }
   if (kind === 'request' && staff) {
     for (const d of Object.values(v.docs)) if (d.name) d.name = staff.name;
     v.staffId = staff.id;
     v.look = staff.look || v.look;
+    if (staff.docs?.resume?.skill) v.docs.statement.prof = staff.docs.resume.skill;
   }
+  const prof = v.docs.resume?.skill || v.docs.serial?.prof || v.docs.techsheet?.prof || v.docs.statement?.prof;
+  if (rand.chance(0.7)) v.line = profLine(rand, kind, prof) || v.line; // фразы привязаны к профессии
   if (rand.chance(badShare(day))) {
     const ctx = { today: TODAY(day) };
-    const rules = rulesFor(day, kind);
+    const rules = rulesFor(day, kind).filter((r) => !r.noCorrupt);
     if (rules.length) {
       const first = weightedPick(rand, rules);
       first.corrupt(v, ctx, rand);

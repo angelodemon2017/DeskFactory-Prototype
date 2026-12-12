@@ -6,6 +6,7 @@ import { ECON, clamp } from './economy.js';
 import { rulesFor } from './progression.js';
 import { applyMorale } from './morale.js';
 import { hireP2, replaceRequesterP2 } from './hire2.js';
+import { P2 } from '../config/part2.js';
 
 // Нарушения правил у посетителя на данный день (пустой массив = документы в порядке).
 // p2 = true — правила части 2 (плавные, progression.rulesFor), иначе таблица части 1.
@@ -72,6 +73,7 @@ export function decide(state, visitor, decision) {
 // ЧАСТЬ 2: то же решение, но принятый по ошибке тоже попадает в штат (с изъяном, ответы 26–29),
 // рост морали ограничен дневным лимитом, «заменить» убирает конкретного просителя.
 function decideP2(state, visitor, decision) {
+  markSeen(state, visitor);
   const bad = violations(visitor, state.day, true);
   const valid = bad.length === 0;
   const o = { ok: true, mistake: false, text: '', moneyDelta: 0, moraleDelta: 0, fine: 0, bonus: 0 };
@@ -95,7 +97,10 @@ function decideP2(state, visitor, decision) {
       else { o.ok = false; o.mistake = true; o.fine = ECON.fineMistake; morale = -2; o.text = `Ошибка: ${bad[0]}. Штраф — а работник уже в штате.`; }
     }
   } else {
-    if (valid) {
+    if (valid && k === 'robot' && !P2.ROBOT_REJECT_PENALTY) {
+      // правка Вадима: за отказ роботу не штрафуем (ни штрафа, ни упущенной выгоды, ни премии)
+      o.text = 'Роботу отказано. Без штрафа.';
+    } else if (valid) {
       o.ok = false; o.mistake = true; o.moneyDelta = -ECON.lostOpportunity;
       if (k === 'request') morale = -6;
       o.text = 'Документы были в порядке — отказ зря. Упущена выгода.';
@@ -112,4 +117,15 @@ function decideP2(state, visitor, decision) {
   if (o.mistake) state.today.mistakes++; else state.today.correct++;
   if (o.replacedCost) o.moneyDelta += o.replacedCost;
   return o;
+}
+
+// Правка Вадима: пока за игру не было ни одного робота/андроида — в статистике их не показываем.
+// «Был» = прошёл через окно (настоящий тип) или есть в штате.
+export function markSeen(state, visitor) {
+  state.seen = state.seen || { android: false, robot: false };
+  if (visitor?.kind === 'android' || visitor?.kind === 'robot') state.seen[visitor.kind] = true;
+}
+export function showType(state, type) {
+  if (!state?.p2 || type === 'human') return true;
+  return !!state.seen?.[type] || (type === 'android' ? state.androids : state.robots) > 0;
 }

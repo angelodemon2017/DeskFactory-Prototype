@@ -3,9 +3,9 @@
 import { P2 } from '../config/part2.js';
 import { ECON } from './economy.js';
 import { applyPassive, applyMorale } from './morale.js';
-import { planFor, directiveFor } from './progression.js';
+import { planFor, planOf, advancePlan, directiveFor } from './progression.js';
 import { TODAY, fmtDate } from './rules.js';
-import { startingStaff, syncCounts } from './rooms/staff.js';
+import { startingStaff, syncCounts, setProf } from './rooms/staff.js';
 import { emptyFloor, bench, placedStaff, snapshot } from './rooms/floor.js';
 import { computeShift } from './rooms/tally.js';
 import { advanceHealth } from './rooms/health.js';
@@ -19,12 +19,13 @@ export function newStateP2(seed) {
     humans: 0, androids: 0, robots: 0,
     roster: [], nextId: 1, floor: emptyFloor(),
     history: [], over: null, ending: null, missStreak: 0,
+    planLevel: 1, quota: planFor(seed, 1), bankruptDays: 0, seen: { android: false, robot: false },
   };
   state.roster = startingStaff(state, ECON.startHumans);
   if (P2.START_HUMANS_PLACED) {
     const seats = [];
     for (const [id, r] of Object.entries(state.floor.rooms)) if (r.owned) r.slots.forEach((_, i) => seats.push([id, i]));
-    state.roster.forEach((w, i) => { if (seats[i]) state.floor.rooms[seats[i][0]].slots[seats[i][1]] = w.id; });
+    state.roster.forEach((w, i) => { if (seats[i]) { state.floor.rooms[seats[i][0]].slots[seats[i][1]] = w.id; setProf(w, seats[i][0]); } });
   }
   syncCounts(state);
   startDayP2(state);
@@ -34,6 +35,7 @@ export function newStateP2(seed) {
 // Утро: точка отсчёта для бунта, сброс дневных счётчиков.
 export function startDayP2(state) {
   state.moraleDayStart = state.morale;
+  state.moneyDayStart = state.money;
   state.dayGain = 0;
   state.removedToday = 0;
   state.lostToday = [];
@@ -44,7 +46,7 @@ export function startDayP2(state) {
 }
 
 export function endDayP2(state) {
-  const quota = planFor(state.seed, state.day);
+  const quota = planOf(state);
   const t = state.today || { fines: 0, bonus: 0, mistakes: 0, correct: 0 };
   const shift = computeShift(state, { roll: true });
   for (const f of shift.workers) {
@@ -89,7 +91,7 @@ export function endDayP2(state) {
     p2: true, day: state.day, date: fmtDate(TODAY(state.day)), quota, output, quotaMet,
     revenue, upkeep, quotaFine, repairs: health.repairs,
     fines: t.fines, bonus: t.bonus, mistakes: t.mistakes, correct: t.correct,
-    moneyBefore, moneyAfter: state.money,
+    moneyBefore, moneyAfter: state.money, moneyDayStart: state.moneyDayStart ?? moneyBefore,
     moraleBefore: state.moraleDayStart, moraleAfter: state.morale,
     moralePassive: state.morale - moraleBeforePassive,
     sharpDrop: state.moraleDayStart - moraleBeforePassive,
@@ -108,6 +110,16 @@ export function endDayP2(state) {
   state.floor.yesterday = snapshot(state);
   report.ending = checkEnding(state);
   if (report.ending) { state.ending = report.ending; state.over = report.ending.id; }
+  // правка Вадима: банкротство — с одним днём на исправление (P2.BANKRUPT_GRACE_DAYS)
+  if (!report.ending && state.money < 0) state.bankruptDays = (state.bankruptDays || 0) + 1;
+  else if (state.money >= 0) state.bankruptDays = 0;
+  report.bankruptWarning = !report.ending && state.money < 0;
+  report.bankruptDaysLeft = report.bankruptWarning ? Math.max(0, P2.BANKRUPT_GRACE_DAYS - state.bankruptDays + 1) : 0;
+  // правка Вадима: норма на завтра растёт только при выполненном плане
+  if (!report.ending) {
+    const p = advancePlan(state, quotaMet);
+    report.nextQuota = p.quota; report.quotaRaised = p.raised;
+  }
   state.history.push(report);
   state.lastReport = report;
   state.today = null;

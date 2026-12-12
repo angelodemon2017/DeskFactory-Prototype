@@ -25,6 +25,19 @@ export function planFor(seed, day) {
   const j = (hash01(seed, 'plan', day) * 2 - 1) * P2.PLAN_JITTER;
   return Math.min(P2.PLAN_CAP, Math.round(planBase(day) * (1 + j)));
 }
+// Правка Вадима: норма растёт ТОЛЬКО если вчерашний план выполнен; иначе остаётся прежней.
+// state.planLevel — номер ступени кривой (1 = день 1), state.quota — текущая норма.
+export const planOf = (state) => state.quota ?? planFor(state.seed, state.planLevel ?? state.day);
+export function advancePlan(state, quotaMet) {
+  if (state.planLevel == null) state.planLevel = state.day;
+  if (state.quota == null) state.quota = planFor(state.seed, state.planLevel);
+  if (!quotaMet) return { raised: false, quota: state.quota };
+  state.planLevel += 1;
+  const next = Math.max(state.quota, planFor(state.seed, state.planLevel)); // не ниже прежней из-за разброса ±5 %
+  const raised = next > state.quota;
+  state.quota = next;
+  return { raised, quota: next };
+}
 
 // ---------- очередь ----------
 export const queueLength = (day) => Math.round(lerp(P2.QUEUE_MIN, P2.QUEUE_MAX, (day - 1) / P2.QUEUE_GROW_DAYS));
@@ -57,15 +70,26 @@ function fwRule(day) {
 }
 
 export function ruleWeight(id, day) {
-  const u = P2.RULE_UNLOCK[id];
+  const u = id === 'typeMatch' ? P2.TYPE_RULE_FROM : P2.RULE_UNLOCK[id];
   if (u == null || day < u) return 0;
   return clamp01((day - u + 1) / P2.RULE_RAMP_DAYS);
 }
 
 // активные правила дня (для проверки — все с весом > 0; вес влияет только на то, какую ошибку подложить)
+// Правка Вадима: документы идеальны, но вид (человек/андроид/робот) не совпадает с типом в документах — тоже ошибка.
+// Такие посетители — «маскировка» (queue2.js, P2.DISGUISE_*): у них v.disguisedAs = тип, которым он выглядит.
+const TYPE_RU = { human: 'человек', android: 'андроид', robot: 'робот' };
+const TYPE_RULE = {
+  id: 'typeMatch', kinds: ['human', 'android', 'robot'], noCorrupt: true,
+  text: 'Вид посетителя должен совпадать с типом в документах (паспорт — человек, серийный паспорт — андроид, тех-лист — робот).',
+  check: (v) => (v.disguisedAs && v.disguisedAs !== v.kind ? `по документам ${TYPE_RU[v.kind]}, а на вид ${TYPE_RU[v.disguisedAs]}` : null),
+  corrupt: () => {},
+};
+
 export function rulesFor(day, kind) {
   const list = RULES.filter((r) => !r.id.startsWith('fw')).map((r) => ({ ...r }));
   list.push(fwRule(day));
+  list.push({ ...TYPE_RULE });
   return list
     .map((r) => ({ ...r, weight: ruleWeight(r.id, day) }))
     .filter((r) => r.weight > 0 && (!kind || r.kinds.includes(kind)));
@@ -84,7 +108,7 @@ export const directiveFor = (seed, day) => DIRECTIVES[Math.floor(hash01(seed, 'd
 
 export function dayConfig(state) {
   const day = state.day;
-  const quota = planFor(state.seed, day);
+  const quota = planOf(state);
   const rules = rulesFor(day);
   return {
     day, quota,
