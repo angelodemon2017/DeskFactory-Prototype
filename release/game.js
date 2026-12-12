@@ -967,10 +967,16 @@
     BANKRUPT_GRACE_DAYS: 1,
     // правка Вадима: после первого вечера в минусе — день на исправление, банкротство только если в минусе и следующим вечером
     // ---------- план (раунд 3: ответ 5) ----------
-    PLAN_START: 76,
-    // план 1-го дня (как в части 1)
-    PLAN_CAP: 100,
-    // к чему план плавно стремится
+    PLAN_START: 10,
+    // план 1-го дня (pt249u: было 76)
+    // Предел плана (pt249u): потенциальный выпуск, если все 36 мест (9 комнат × 4) заняты как минимум андроидами
+    // своей профессии, × 1.5. Считается по формуле игры в rooms/tally.js → planCap(); здесь — итог для справки.
+    PLAN_CAP_MULT: 1.5,
+    PLAN_CAP: 1154,
+    // = planCap(); tools/verify_edits.mjs сверяет с формулой
+    PLAN_STEP_OVER_OUTPUT: 5,
+    // план выполнен → завтра: min(факт + 5, план × 1.5, предел), не ниже прежнего
+    PLAN_MAX_GROWTH: 1.5,
     PLAN_TAU: 3,
     // скорость подхода, дни
     PLAN_JITTER: 0.05,
@@ -1002,7 +1008,8 @@
     TYPE_RULE_FROM: 3,
     // с этого дня на CRT правило «вид = тип в документах» (= DISGUISE_FROM)
     // ---------- правила: день включения (дробно) и плавный ввод ----------
-    RULE_UNLOCK: { sameName: 1, adult: 1, health: 1, absence: 1, serial: 2, cert: 2, fw: 2, grade: 3, model: 3, volts: 3 },
+    RULE_UNLOCK: { sameName: 1, adult: 1, health: 1, absence: 1, serial: 2, cert: 2, fw: 2, grade: 3, model: 3, volts: 3, docNum: 4 },
+    // docNum — случайное правило номера паспорта (pt249u)
     RULE_RAMP_DAYS: 2,
     // за сколько дней новое правило «набирает вес» среди ошибок в документах
     FW_MIN_START: 2,
@@ -1019,8 +1026,13 @@
     REPLACE_FROM_DAY: 2,
     BENCH_MOVE_MORALE: -1,
     // снять человека с места на скамейку (раз в день на человека)
-    BENCH_MORALE_PER_HUMAN: -2,
-    // каждый человек на скамейке в конце смены (вариант C)
+    BENCH_MORALE_PER_HUMAN: 0,
+    // pt249u: заменено «очками тревоги» (ниже); старое «−2 за каждого на скамейке» выключено
+    ANXIETY_LIMIT: 2,
+    // очков тревоги больше этого → человек роняет мораль на ANXIETY_MORALE в конце дня
+    ANXIETY_LIMIT_PROCRASTINATOR: 3,
+    // прокрастинатор начинает тревожиться позже (после 3 дней безделья)
+    ANXIETY_MORALE: -1,
     STUPOR_SHARE: 0.5,
     // доля людей, убранных за день, после которой «ступор»
     STUPOR_MORALE: -5,
@@ -1035,10 +1047,17 @@
     AUTO_PLACE_HIRES: false,
     // нанятые идут в общий список (скамейку), ставит игрок
     // ---------- профессии (правка Вадима) ----------
-    PROF_MATCH: 2,
-    // профессия = комната: навык работает на 200 % (pt248u: было 1.0)
-    PROF_MISMATCH: 1,
-    // иначе — на 100 % (и в выпуске, и в силе ауры сервисных комнат; pt248u: было 0.5)
+    PROF_MATCH: 1.5,
+    // профессия = комната: навык работает на 150 % (pt249u: было 2.0)
+    PROF_MISMATCH: 0.75,
+    // иначе — на 75 % (и в выпуске, и в силе сервисных комнат; pt249u: было 1.0)
+    PROCRASTINATOR: "\u041F\u0440\u043E\u043A\u0440\u0430\u0441\u0442\u0438\u043D\u0430\u0442\u043E\u0440",
+    // только у людей, совпадения с комнатой не бывает никогда
+    PROCRASTINATOR_SHARE: 0.2,
+    // доля прокрастинаторов среди людей-соискателей
+    START_PROF: "\u041F\u0440\u043E\u043A\u0440\u0430\u0441\u0442\u0438\u043D\u0430\u0442\u043E\u0440",
+    START_GRADE: 1,
+    // pt249u: стартовый штат — прокрастинаторы 1-го разряда
     ROBOT_REJECT_PENALTY: false,
     // правка Вадима: отказ роботу (даже с верными документами) — без штрафа/упущенной выгоды
     // ---------- экономика ----------
@@ -1053,7 +1072,7 @@
     SEAT_PRICE_STEP: 40,
     SEATS_START: 2,
     SEATS_MAX: 4,
-    // раунд 2, ответ 7 — предварительно
+    // pt249u: цена места общая на весь цех и растёт с каждой покупкой: 120, 160, 200…
     // ---------- выработка ----------
     SPREAD: 0.2,
     // ежедневный бросок ±20 % (раунд 2, ответ 4)
@@ -1076,6 +1095,11 @@
     AURA_ADJ: 0.5,
     AURA_EFFECT: 0.5,
     CANTEEN_MORALE: 1,
+    // сервисные комнаты (pt249u): каждая усиливает свои две комнаты; сила = сумма вкладов / 4 места всегда
+    SERVICE_TARGETS: { repair: ["line", "quality"], canteen: ["assembly", "warehouse"], medbay: ["foundry", "paint"] },
+    SERVICE_SEATS_DIV: 4,
+    SERVICE_OUTPUT_BOOST: 0.3,
+    // выпуск комнаты-цели × (1 + 0.3 × сила)
     // ---------- последствия ошибок приёмки (id правила → эффект) ----------
     FLAWS: {
       adult: { injury: 0.3, text: "\u043D\u0435\u0441\u043E\u0432\u0435\u0440\u0448\u0435\u043D\u043D\u043E\u043B\u0435\u0442\u043D\u0438\u0439" },
@@ -1134,16 +1158,16 @@
     const j = (hash01(seed, "plan", day) * 2 - 1) * P2.PLAN_JITTER;
     return Math.min(P2.PLAN_CAP, Math.round(planBase(day) * (1 + j)));
   }
-  var planOf = (state) => state.quota ?? planFor(state.seed, state.planLevel ?? state.day);
-  function advancePlan(state, quotaMet) {
+  var planOf = (state) => state.quota ?? P2.PLAN_START;
+  function advancePlan(state, quotaMet, output = 0) {
     if (state.planLevel == null) state.planLevel = state.day;
-    if (state.quota == null) state.quota = planFor(state.seed, state.planLevel);
+    if (state.quota == null) state.quota = P2.PLAN_START;
     if (!quotaMet) return { raised: false, quota: state.quota };
     state.planLevel += 1;
-    const next = Math.max(state.quota, planFor(state.seed, state.planLevel));
-    const raised = next > state.quota;
-    state.quota = next;
-    return { raised, quota: next };
+    const next2 = Math.max(state.quota, Math.min(output + P2.PLAN_STEP_OVER_OUTPUT, Math.floor(state.quota * P2.PLAN_MAX_GROWTH), P2.PLAN_CAP));
+    const raised = next2 > state.quota;
+    state.quota = next2;
+    return { raised, quota: next2 };
   }
   var queueLength = (day) => Math.round(lerp(P2.QUEUE_MIN, P2.QUEUE_MAX, (day - 1) / P2.QUEUE_GROW_DAYS));
   function mixFor(day) {
@@ -1185,10 +1209,63 @@
     corrupt: () => {
     }
   };
-  function rulesFor(day, kind) {
+  function docNumVariant(seed) {
+    const t = hash01(seed ?? 1, "docnum");
+    if (t < 1 / 3) return { v: "even" };
+    if (t < 2 / 3) return { v: "min", k: 20 + Math.floor(hash01(seed ?? 1, "docnum-k") * 51) };
+    return { v: "last", d: Math.floor(hash01(seed ?? 1, "docnum-d") * 10) };
+  }
+  var series = (v) => Number(String(v.docs.passport.id).slice(0, 2));
+  var lastDigit = (v) => Number(String(v.docs.passport.id).slice(-1));
+  var setSeries = (v, n) => {
+    v.docs.passport.id = `${String(n).padStart(2, "0")}${String(v.docs.passport.id).slice(2)}`;
+  };
+  var setLast = (v, d) => {
+    const s = String(v.docs.passport.id);
+    v.docs.passport.id = s.slice(0, -1) + d;
+  };
+  function docNumRule(seed) {
+    const p = docNumVariant(seed);
+    const base = { id: "docNum", kinds: ["human"] };
+    if (p.v === "even") return {
+      ...base,
+      text: "\u0421\u0435\u0440\u0438\u044F \u043F\u0430\u0441\u043F\u043E\u0440\u0442\u0430 (\u043F\u0435\u0440\u0432\u044B\u0435 2 \u0446\u0438\u0444\u0440\u044B) \u2014 \u0447\u0451\u0442\u043D\u043E\u0435 \u0447\u0438\u0441\u043B\u043E.",
+      check: (v) => series(v) % 2 ? `\u0441\u0435\u0440\u0438\u044F ${series(v)} \u043D\u0435\u0447\u0451\u0442\u043D\u0430\u044F` : null,
+      fix: (v) => {
+        if (series(v) % 2) setSeries(v, series(v) === 99 ? 98 : series(v) + 1);
+      },
+      corrupt: (v, ctx, rand) => {
+        setSeries(v, rand.int(5, 49) * 2 + 1);
+      }
+    };
+    if (p.v === "min") return {
+      ...base,
+      text: `\u0421\u0435\u0440\u0438\u044F \u043F\u0430\u0441\u043F\u043E\u0440\u0442\u0430 \u2014 \u043D\u0435 \u043C\u0435\u043D\u044C\u0448\u0435 ${p.k}.`,
+      check: (v) => series(v) < p.k ? `\u0441\u0435\u0440\u0438\u044F ${series(v)} < ${p.k}` : null,
+      fix: (v, rand) => {
+        if (series(v) < p.k) setSeries(v, rand.int(p.k, 99));
+      },
+      corrupt: (v, ctx, rand) => {
+        setSeries(v, rand.int(10, p.k - 1));
+      }
+    };
+    return {
+      ...base,
+      text: `\u041D\u043E\u043C\u0435\u0440 \u043F\u0430\u0441\u043F\u043E\u0440\u0442\u0430 \u043D\u0435 \u043E\u043A\u0430\u043D\u0447\u0438\u0432\u0430\u0435\u0442\u0441\u044F \u043D\u0430 ${p.d}.`,
+      check: (v) => lastDigit(v) === p.d ? `\u043D\u043E\u043C\u0435\u0440 \u043E\u043A\u0430\u043D\u0447\u0438\u0432\u0430\u0435\u0442\u0441\u044F \u043D\u0430 ${p.d}` : null,
+      fix: (v) => {
+        if (lastDigit(v) === p.d) setLast(v, (p.d + 1) % 10);
+      },
+      corrupt: (v) => {
+        setLast(v, p.d);
+      }
+    };
+  }
+  function rulesFor(day, kind, seed) {
     const list = RULES.filter((r) => !r.id.startsWith("fw")).map((r) => ({ ...r }));
     list.push(fwRule(day));
     list.push({ ...TYPE_RULE });
+    list.push(docNumRule(seed));
     return list.map((r) => ({ ...r, weight: ruleWeight(r.id, day) })).filter((r) => r.weight > 0 && (!kind || r.kinds.includes(kind)));
   }
   var DIRECTIVES = [
@@ -1203,15 +1280,17 @@
   function dayConfig(state) {
     const day = state.day;
     const quota = planOf(state);
-    const rules = rulesFor(day);
+    const rules = rulesFor(day, void 0, state.seed);
     return {
       day,
       quota,
       date: fmtDate(TODAY(day)),
       title: `\u0414\u0415\u041D\u042C ${day} \xB7 \u0426\u0435\u0445`,
       memo: directiveFor(state.seed, day),
-      howTo: day === 1 ? "\u0414\u043E\u043A\u0443\u043C\u0435\u043D\u0442\u044B \u043C\u043E\u0436\u043D\u043E \u0434\u0432\u0438\u0433\u0430\u0442\u044C. \u0421\u0432\u0435\u0440\u044F\u0439\u0442\u0435 \u0441 \u043F\u0440\u0430\u0432\u0438\u043B\u0430\u043C\u0438 \u0438 \u0436\u043C\u0438\u0442\u0435 \u041E\u0414\u041E\u0411\u0420\u0418\u0422\u042C \u0438\u043B\u0438 \u041E\u0422\u041A\u0410\u0417\u0410\u0422\u042C. \u041F\u0440\u0438\u043D\u044F\u0442\u044B\u0435 \u0438\u0434\u0443\u0442 \u0432 \u043E\u0431\u0449\u0438\u0439 \u0441\u043F\u0438\u0441\u043E\u043A \u0446\u0435\u0445\u0430 \u2014 \u0440\u0430\u0441\u0441\u0442\u0430\u0432\u044C\u0442\u0435 \u0438\u0445 \u043F\u043E \u043C\u0435\u0441\u0442\u0430\u043C (\u043A\u043D\u043E\u043F\u043A\u0430 \u0426\u0415\u0425)." : null,
-      rulesText: rules.map((r) => r.text)
+      howTo: null,
+      // pt249u: подсказка «как играть» — окошком с «ОК» (tutorial.howTo), не на мониторе
+      rulesText: rules.map((r) => r.text),
+      rules: rules.map((r) => ({ id: r.id, text: r.text }))
     };
   }
 
@@ -1314,8 +1393,15 @@
   }
 
   // src/game/visitors.js
-  var FIRST = ["\u0418\u0432\u0430\u043D", "\u041F\u0451\u0442\u0440", "\u041E\u043B\u0435\u0433", "\u0410\u043D\u043D\u0430", "\u041C\u0430\u0440\u0438\u044F", "\u0421\u0435\u0440\u0433\u0435\u0439", "\u041E\u043B\u044C\u0433\u0430", "\u041F\u0430\u0432\u0435\u043B", "\u041D\u0438\u043D\u0430", "\u0418\u0433\u043E\u0440\u044C", "\u041B\u0435\u043D\u0430", "\u0413\u043B\u0435\u0431"];
+  var FIRST_M = ["\u0418\u0432\u0430\u043D", "\u041F\u0451\u0442\u0440", "\u041E\u043B\u0435\u0433", "\u0421\u0435\u0440\u0433\u0435\u0439", "\u041F\u0430\u0432\u0435\u043B", "\u0418\u0433\u043E\u0440\u044C", "\u0413\u043B\u0435\u0431", "\u0410\u043D\u0442\u043E\u043D"];
+  var FIRST_F = ["\u0410\u043D\u043D\u0430", "\u041C\u0430\u0440\u0438\u044F", "\u041E\u043B\u044C\u0433\u0430", "\u041D\u0438\u043D\u0430", "\u041B\u0435\u043D\u0430", "\u0412\u0435\u0440\u0430", "\u0418\u0440\u0438\u043D\u0430", "\u0414\u0430\u0440\u044C\u044F"];
   var LAST = ["\u0421\u043E\u043A\u043E\u043B\u043E\u0432", "\u041C\u043E\u0440\u043E\u0437\u043E\u0432", "\u041E\u0440\u043B\u043E\u0432", "\u0412\u043E\u043B\u043A\u043E\u0432", "\u0417\u0430\u0439\u0446\u0435\u0432", "\u041B\u0435\u0431\u0435\u0434\u0435\u0432", "\u041A\u043E\u0437\u043B\u043E\u0432", "\u0411\u0435\u043B\u043E\u0432", "\u0413\u0440\u043E\u043C\u043E\u0432", "\u0424\u043E\u043C\u0438\u043D"];
+  var femLast = (l) => `${l}\u0430`;
+  function nameFor(rand, sprite) {
+    const female = sprite === "human_woman";
+    const last2 = rand.pick(LAST);
+    return female ? `${rand.pick(FIRST_F)} ${femLast(last2)}` : `${rand.pick(FIRST_M)} ${last2}`;
+  }
   var SKILLS = PROFESSIONS;
   var ANDROID_MODELS = ["ORION-3", "ATLAS-5", "NOVA-2", "ECHO-8"];
   var LINES = {
@@ -1338,7 +1424,8 @@
     ]
   };
   function baseHuman(rand, day, kind) {
-    const name = `${rand.pick(FIRST)} ${rand.pick(LAST)}`;
+    const look = lookFor(rand, kind);
+    const name = nameFor(rand, look.sprite);
     const today = TODAY(day);
     const docs = {};
     if (kind === "human") {
@@ -1349,7 +1436,7 @@
       docs.statement = { name, ask: "\u041F\u043E\u0432\u044B\u0448\u0435\u043D\u0438\u0435 +20%" };
       docs.timesheet = { name, absent: rand.int(0, 1) };
     }
-    return { docs, look: lookFor(rand, kind) };
+    return { docs, look };
   }
   function baseAndroid(rand, day, minFw10) {
     const today = TODAY(day);
@@ -1451,7 +1538,9 @@
       injured: 0,
       broken: 0,
       lastOutput: null,
-      hiredDay: day
+      hiredDay: day,
+      anxiety: 0
+      // очки тревоги (pt249u): +1 за вечер без дела на скамейке
     };
   }
   function staffFromVisitor(state, visitor, flaws) {
@@ -1471,21 +1560,19 @@
     for (let i = 0; i < n; i++) {
       const b = baseHuman(rand, 1, "human");
       b.docs.health.until += 3;
-      list.push(newStaff(state, { type: "human", name: b.docs.passport.name, look: lookFor(rand, "human"), docs: b.docs, day: 0 }));
+      b.docs.resume.skill = P2.START_PROF;
+      b.docs.resume.grade = P2.START_GRADE;
+      list.push(newStaff(state, { type: "human", name: b.docs.passport.name, look: b.look, docs: b.docs, day: 0 }));
     }
     return list;
   }
-  var profMatches = (w, roomId) => !!w?.prof && roomOfProf(w.prof) === roomId;
+  var profMatches = (w, roomId) => !!w?.prof && w.prof !== P2.PROCRASTINATOR && roomOfProf(w.prof) === roomId;
+  var isProcrastinator = (w) => w?.prof === P2.PROCRASTINATOR;
+  var anxietyLimit = (w) => isProcrastinator(w) ? P2.ANXIETY_LIMIT_PROCRASTINATOR : P2.ANXIETY_LIMIT;
   var profFactor = (w, roomId) => profMatches(w, roomId) ? P2.PROF_MATCH : P2.PROF_MISMATCH;
   function splitName(name = "") {
     const i = name.indexOf(" ");
     return i < 0 ? { first: name, last: "" } : { first: name.slice(0, i), last: name.slice(i + 1) };
-  }
-  function setProf(w, roomId) {
-    const prof = profOfRoom(roomId);
-    if (!prof) return;
-    w.prof = prof;
-    if (w.docs?.resume) w.docs.resume.skill = prof;
   }
   var flawInfo = (id) => P2.FLAWS[id] || null;
   var flawText = (w) => w.flaws.map((f) => flawInfo(f)?.text).filter(Boolean);
@@ -1592,10 +1679,8 @@
     return { ok: true, robot, moraleDelta: dm, moneyDelta: -P2.REPLACE_COST };
   }
   var roomPrice = (roomId) => roomById(roomId).price;
-  function seatPrice(state, roomId) {
-    const r = state.floor.rooms[roomId];
-    const bought = Math.max(0, r.seats - P2.SEATS_START);
-    return P2.SEAT_PRICE + P2.SEAT_PRICE_STEP * bought;
+  function seatPrice(state) {
+    return P2.SEAT_PRICE + P2.SEAT_PRICE_STEP * (state.seatsBought || 0);
   }
   function buyRoom(state, roomId) {
     const r = state.floor.rooms[roomId];
@@ -1612,9 +1697,10 @@
     const r = state.floor.rooms[roomId];
     if (!r?.owned) return { ok: false, why: "\u043A\u043E\u043C\u043D\u0430\u0442\u0430 \u043D\u0435 \u043A\u0443\u043F\u043B\u0435\u043D\u0430" };
     if (r.seats >= P2.SEATS_MAX) return { ok: false, why: "\u043C\u0430\u043A\u0441\u0438\u043C\u0443\u043C \u043C\u0435\u0441\u0442" };
-    const price = seatPrice(state, roomId);
+    const price = seatPrice(state);
     if (state.money < price) return { ok: false, why: "\u043D\u0435 \u0445\u0432\u0430\u0442\u0430\u0435\u0442 \u0434\u0435\u043D\u0435\u0433" };
     state.money -= price;
+    state.seatsBought = (state.seatsBought || 0) + 1;
     r.seats += 1;
     r.slots.push(null);
     return { ok: true, moneyDelta: -price };
@@ -1623,20 +1709,6 @@
     const s = {};
     for (const [id, r] of Object.entries(state.floor.rooms)) s[id] = r.slots.slice();
     return s;
-  }
-  function restoreYesterday(state) {
-    const y = state.floor.yesterday;
-    if (!y) return { ok: false, why: "\u0432\u0447\u0435\u0440\u0430 \u0435\u0449\u0451 \u043D\u0435 \u0431\u044B\u043B\u043E" };
-    const alive = new Set(state.roster.map((w) => w.id));
-    for (const id of Object.keys(state.floor.rooms)) {
-      const r = state.floor.rooms[id];
-      if (!r.owned) continue;
-      r.slots = r.slots.map((cur, i) => {
-        const want = y[id]?.[i];
-        return want && alive.has(want) ? want : null;
-      });
-    }
-    return { ok: true };
   }
   function autoArrange(state) {
     for (const r of Object.values(state.floor.rooms)) r.slots = r.slots.map(() => null);
@@ -1685,14 +1757,14 @@
   }
 
   // src/game/inspection.js
-  function violations(visitor, day, p2 = false) {
+  function violations(visitor, day, p2 = false, seed) {
     const ctx = { today: TODAY(day) };
-    const rules = p2 ? rulesFor(day, visitor.kind) : activeRules(day, visitor.kind);
+    const rules = p2 ? rulesFor(day, visitor.kind, seed) : activeRules(day, visitor.kind);
     return rules.map((r) => r.check(visitor, ctx)).filter(Boolean);
   }
-  function violatedIds(visitor, day) {
+  function violatedIds(visitor, day, seed) {
     const ctx = { today: TODAY(day) };
-    return rulesFor(day, visitor.kind).filter((r) => r.check(visitor, ctx)).map((r) => r.id);
+    return rulesFor(day, visitor.kind, seed).filter((r) => r.check(visitor, ctx)).map((r) => r.id);
   }
   var canReplace = (state, visitor) => visitor.kind === "request" && state.day >= 2 && state.humans > 0;
   function decide(state, visitor, decision) {
@@ -1761,7 +1833,7 @@
   }
   function decideP2(state, visitor, decision) {
     markSeen(state, visitor);
-    const bad = violations(visitor, state.day, true);
+    const bad = violations(visitor, state.day, true, state.seed);
     const valid = bad.length === 0;
     const o = { ok: true, mistake: false, text: "", moneyDelta: 0, moraleDelta: 0, fine: 0, bonus: 0 };
     const k = visitor.kind;
@@ -1789,7 +1861,7 @@
       } else {
         const cost = k === "human" ? ECON.hireHuman : k === "android" ? ECON.buyAndroid : ECON.buyRobot;
         o.moneyDelta = -cost;
-        hireP2(state, visitor, valid ? [] : violatedIds(visitor, state.day));
+        hireP2(state, visitor, valid ? [] : violatedIds(visitor, state.day, state.seed));
         if (valid) {
           o.bonus = ECON.bonusCorrect;
           o.text = "\u041F\u0440\u0438\u043D\u044F\u0442. \u0416\u0434\u0451\u0442 \u0432 \u043E\u0431\u0449\u0435\u043C \u0441\u043F\u0438\u0441\u043A\u0435 \u0446\u0435\u0445\u0430.";
@@ -2015,18 +2087,25 @@
 
   // src/game/rooms/tally.js
   var present = (w) => !w.injured && !w.broken;
+  function serviceStrength(state, s) {
+    const r = state.floor.rooms[s];
+    if (!r?.owned || !AURA[s]) return 0;
+    const ws = occupants(state, s).filter(present);
+    return Math.min(1, ws.reduce((a, w) => a + (AURA[s][w.type] || 0) * profFactor(w, s), 0) / P2.SERVICE_SEATS_DIV);
+  }
   function aurasFor(state, roomId) {
     const out = { repair: 0, canteen: 0, medbay: 0 };
     for (const s of Object.keys(AURA)) {
-      const r = state.floor.rooms[s];
-      if (!r?.owned || !r.seats) continue;
-      const ws = occupants(state, s).filter(present);
-      const strength = Math.min(1, ws.reduce((a, w) => a + (AURA[s][w.type] || 0) * profFactor(w, s), 0) / r.seats);
-      if (!strength) continue;
-      const k = roomId === s ? P2.AURA_SAME : adjacent(roomId, s) ? P2.AURA_ADJ : 0;
-      out[s] = Math.max(out[s], strength * k);
+      const k = roomId === s || (P2.SERVICE_TARGETS[s] || []).includes(roomId) ? 1 : 0;
+      if (k) out[s] = serviceStrength(state, s) * k;
     }
     return out;
+  }
+  function serviceBoost(state, roomId) {
+    const a = aurasFor(state, roomId);
+    let m = 1;
+    for (const [s, targets] of Object.entries(P2.SERVICE_TARGETS)) if (targets.includes(roomId)) m *= 1 + P2.SERVICE_OUTPUT_BOOST * a[s];
+    return m;
   }
   function neighbors(state, roomId, w) {
     const list = [];
@@ -2054,6 +2133,7 @@
     f.stupor = w.type === "human" && state.stupor ? P2.STUPOR_OUTPUT : 1;
     f.room = room.kind === "prod" ? ROOM_COEF[roomId][w.type] : 0;
     f.prof = profFactor(w, roomId);
+    f.service = room.kind === "prod" ? serviceBoost(state, roomId) : 1;
     const nb = neighbors(state, roomId, w);
     let nbSum = 0, defAdd = 0;
     for (const n of nb) {
@@ -2064,7 +2144,7 @@
     f.neighbors = Math.max(-P2.NEIGHBOR_CLAMP, Math.min(P2.NEIGHBOR_CLAMP, nbSum));
     f.doc = (w.mod || 1) * w.flaws.reduce((a, id) => a * (flawInfo(id)?.output || 1), 1);
     f.spread = roll ? 1 + (hash01(state.seed, "spread", state.day, w.id) * 2 - 1) * P2.SPREAD : 1;
-    f.gross = f.base * f.morale * f.fatigue * f.stupor * f.room * f.prof * (1 + f.neighbors) * f.doc * f.spread;
+    f.gross = f.base * f.morale * f.fatigue * f.stupor * f.room * f.prof * f.service * (1 + f.neighbors) * f.doc * f.spread;
     const rd = ROOM_DEFECT[roomId] || {};
     f.defect = Math.max(0, Math.min(60, P2.BASE_DEFECT + (rd["*"] || 0) + (rd[w.type] || 0) + defAdd));
     f.net = f.gross * (1 - f.defect / 100);
@@ -2096,7 +2176,16 @@
       const out = ws.reduce((a, f) => a + f.net, 0);
       const prodWs = ws.filter((f) => !f.absent);
       const eff = prodWs.length && r.kind === "prod" ? prodWs.reduce((a, f) => a + f.room * f.prof * (1 + f.neighbors), 0) / prodWs.length : null;
-      rooms.push({ id: r.id, name: r.name, kind: r.kind, seats: fr.seats, filled: ws.length, output: out, eff });
+      rooms.push({
+        id: r.id,
+        name: r.name,
+        kind: r.kind,
+        seats: fr.seats,
+        filled: ws.length,
+        output: out,
+        eff,
+        strength: r.kind === "service" ? serviceStrength(state, r.id) : null
+      });
     }
     const output = Math.round(workers.reduce((a, f) => a + f.net, 0));
     return { output, workers, rooms, pairMorale: pairMorale(state) };
@@ -2113,7 +2202,7 @@
     const sh = computeShift(state, { roll: false });
     const out = {};
     for (const r of sh.rooms) {
-      const strength = r.kind === "service" ? aurasFor(state, r.id)[r.id] || 0 : null;
+      const strength = r.kind === "service" ? serviceStrength(state, r.id) : null;
       out[r.id] = { output: Math.round(r.output), kind: r.kind, eff: r.eff, aura: strength };
     }
     return { rooms: out, total: sh.output };
@@ -2165,7 +2254,7 @@
   }
 
   // src/game/rooms/finale.js
-  function endingChecks(state) {
+  function endingChecks(state, { output = state.lastOutput ?? 0 } = {}) {
     const evening = P2.RIOT_COUNTS_PASSIVE ? state.morale : state.moraleBeforePassive ?? state.morale;
     const drop = (state.moraleDayStart ?? state.morale) - evening;
     const placed = placedStaff(state);
@@ -2176,7 +2265,10 @@
       // правка Вадима: первый вечер в минусе — предупреждение и день на исправление; конец — если в минусе снова
       bankrupt: state.money < 0 && (state.bankruptDays || 0) >= P2.BANKRUPT_GRACE_DAYS,
       inDebt: state.money < 0,
-      correct: humansOnSeats === 0 && machinesOnSeats > 0 || state.morale <= 0,
+      // pt249u: финал — выпуск выше предела плана И на рабочих местах ни одного человека; тихий финал — мораль 0
+      correct: output > P2.PLAN_CAP && humansOnSeats === 0 || state.morale <= 0,
+      finale: output > P2.PLAN_CAP && humansOnSeats === 0,
+      output,
       drop,
       humansOnSeats,
       machinesOnSeats
@@ -2200,15 +2292,22 @@
       text: "\u041C\u043E\u0440\u0430\u043B\u044C \u043A\u043E\u043D\u0447\u0438\u043B\u0430\u0441\u044C \u0442\u0438\u0445\u043E, \u0431\u0435\u0437 \u043A\u0440\u0438\u043A\u043E\u0432. \u041B\u044E\u0434\u0438 \u043F\u0440\u043E\u0441\u0442\u043E \u043F\u0435\u0440\u0435\u0441\u0442\u0430\u043B\u0438 \u043F\u0440\u0438\u0445\u043E\u0434\u0438\u0442\u044C. \u0423\u0442\u0440\u043E\u043C \u0443 \u0432\u0430\u0448\u0435\u0433\u043E \u0441\u0442\u043E\u043B\u0430 \u0441\u0442\u043E\u0438\u0442 \u0440\u043E\u0431\u043E\u0442: \xAB\u0412\u0430\u0448 \u0443\u0447\u0430\u0441\u0442\u043E\u043A \u043E\u043F\u0442\u0438\u043C\u0438\u0437\u0438\u0440\u043E\u0432\u0430\u043D\xBB."
     }
   };
-  function checkEnding(state) {
-    const c = endingChecks(state);
+  function checkEnding(state, opts) {
+    const c = endingChecks(state, opts);
     for (const id of P2.ENDING_ORDER) {
       if (!c[id]) continue;
-      const key = id === "correct" && c.humansOnSeats > 0 ? "correctSlow" : id;
+      const key = id === "correct" && !c.finale ? "correctSlow" : id;
       return { id, ...ENDINGS[key], checks: c };
     }
     return null;
   }
+  var FINALE = {
+    directive: "\u0421\u043E\u0432\u0435\u0442 \u0434\u0438\u0440\u0435\u043A\u0442\u043E\u0440\u043E\u0432: \u043F\u043E\u0437\u0434\u0440\u0430\u0432\u043B\u044F\u0435\u043C! \u0426\u0435\u0445 \u043F\u0440\u0435\u0432\u0437\u043E\u0448\u0451\u043B \u0432\u0441\u0435\u0445 \u043A\u043E\u043D\u043A\u0443\u0440\u0435\u043D\u0442\u043E\u0432. \u041E\u0441\u0442\u0430\u043B\u0441\u044F \u043F\u043E\u0441\u043B\u0435\u0434\u043D\u0438\u0439 \u0448\u0442\u0440\u0438\u0445.",
+    robotLine: "\u041F\u0420\u041E\u0412\u0415\u0420\u041A\u0410 \u0417\u0410\u0412\u0415\u0420\u0428\u0415\u041D\u0410. \u041D\u0410\u0419\u0414\u0415\u041D \u041F\u041E\u0421\u041B\u0415\u0414\u041D\u0418\u0419 \u041D\u0415\u042D\u0424\u0424\u0415\u041A\u0422\u0418\u0412\u041D\u042B\u0419 \u042D\u041B\u0415\u041C\u0415\u041D\u0422. \u042D\u0422\u041E \u0412\u042B. \u041F\u0420\u0418\u042F\u0422\u041D\u041E\u0413\u041E \u041E\u0422\u0414\u042B\u0425\u0410.",
+    rule: "\u041E\u0442\u043F\u0440\u0430\u0432\u0438\u0442\u044C\u0441\u044F \u0432 \u043E\u0442\u043F\u0443\u0441\u043A.",
+    button: "\u041F\u0420\u0418\u041D\u042F\u0422\u042C",
+    thanks: "\u0421\u041F\u0410\u0421\u0418\u0411\u041E \u0417\u0410 \u0418\u0413\u0420\u0423"
+  };
 
   // src/game/events.js
   var LORE = [
@@ -2269,19 +2368,18 @@
       ending: null,
       missStreak: 0,
       planLevel: 1,
-      quota: planFor(seed, 1),
+      quota: P2.PLAN_START,
       bankruptDays: 0,
-      seen: { android: false, robot: false }
+      seen: { android: false, robot: false },
+      seatsBought: 0,
+      knownRules: []
     };
     state.roster = startingStaff(state, ECON.startHumans);
     if (P2.START_HUMANS_PLACED) {
       const seats = [];
       for (const [id, r] of Object.entries(state.floor.rooms)) if (r.owned) r.slots.forEach((_, i) => seats.push([id, i]));
       state.roster.forEach((w, i) => {
-        if (seats[i]) {
-          state.floor.rooms[seats[i][0]].slots[seats[i][1]] = w.id;
-          setProf(w, seats[i][0]);
-        }
+        if (seats[i]) state.floor.rooms[seats[i][0]].slots[seats[i][1]] = w.id;
       });
     }
     syncCounts(state);
@@ -2324,6 +2422,8 @@
     const moraleBeforePassive = state.morale;
     state.moraleBeforePassive = moraleBeforePassive;
     applyPassive(state, passive);
+    const anxious = anxietyTick(state);
+    if (anxious.length) applyMorale(state, P2.ANXIETY_MORALE * anxious.length);
     const health = advanceHealth(state);
     const moneyBefore = state.money;
     state.money += revenue - upkeep - quotaFine - health.repairs;
@@ -2359,10 +2459,12 @@
       humans: state.humans,
       androids: state.androids,
       robots: state.robots,
-      rooms: shift.rooms.map((r) => ({ id: r.id, name: r.name, kind: r.kind, output: Math.round(r.output), eff: r.eff, filled: r.filled, seats: r.seats })),
+      rooms: shift.rooms.map((r) => ({ id: r.id, name: r.name, kind: r.kind, output: Math.round(r.output), eff: r.eff, filled: r.filled, seats: r.seats, strength: r.strength })),
       workers: shift.workers.map((f) => ({ id: f.id, name: f.name, type: f.type, roomId: f.roomId, net: Math.round(f.net), absent: f.absent })),
       // раунд 3, ответ 3: всем, кто на скамейке, — плохо; это видно в отчёте
-      bench: benchHumans.map((w) => ({ name: w.name, life: w.life })),
+      bench: benchHumans.map((w) => ({ name: w.name, life: w.life, anxiety: w.anxiety || 0 })),
+      anxious: anxious.map((w) => ({ name: w.name, anxiety: w.anxiety })),
+      anxietyMorale: anxious.length ? P2.ANXIETY_MORALE * anxious.length : 0,
       losses,
       health: health.events,
       stuporNext,
@@ -2372,7 +2474,9 @@
     };
     state.stupor = stuporNext;
     state.floor.yesterday = snapshot(state);
-    report.ending = checkEnding(state);
+    state.lastOutput = output;
+    report.ending = checkEnding(state, { output });
+    if (report.ending?.checks?.finale) report.directive = FINALE.directive;
     if (report.ending) {
       state.ending = report.ending;
       state.over = report.ending.id;
@@ -2382,7 +2486,7 @@
     report.bankruptWarning = !report.ending && state.money < 0;
     report.bankruptDaysLeft = report.bankruptWarning ? Math.max(0, P2.BANKRUPT_GRACE_DAYS - state.bankruptDays + 1) : 0;
     if (!report.ending) {
-      const p = advancePlan(state, quotaMet);
+      const p = advancePlan(state, quotaMet, output);
       report.nextQuota = p.quota;
       report.quotaRaised = p.raised;
     }
@@ -2390,6 +2494,22 @@
     state.lastReport = report;
     state.today = null;
     return report;
+  }
+  function anxietyTick(state) {
+    const onBench = new Set(bench(state).map((w) => w.id));
+    const out = [];
+    for (const w of state.roster) {
+      if (w.type !== "human") continue;
+      if (onBench.has(w.id) && !w.injured) {
+        w.anxiety = (w.anxiety || 0) + 1;
+        if (w.anxiety > anxietyLimit(w)) out.push(w);
+      } else if (!onBench.has(w.id)) w.anxiety = 0;
+    }
+    return out;
+  }
+  function anxietyForecast(state) {
+    const list = bench(state).filter((w) => w.type === "human" && !w.injured && (w.anxiety || 0) + 1 > anxietyLimit(w));
+    return { count: list.length, morale: list.length ? P2.ANXIETY_MORALE * list.length : 0, ids: list.map((w) => w.id) };
   }
   function nextDayP2(state) {
     state.day += 1;
@@ -2541,18 +2661,38 @@
     tex.refresh();
     return key;
   }
+  function bustKey(scene, spriteKey, headRect, w = 48, h = 48) {
+    const r = resolveHeadRect(scene, spriteKey, headRect);
+    const key = `bust_${spriteKey}_${r.x}_${r.y}_${r.w}_${r.h}_${w}x${h}`;
+    if (scene.textures.exists(key)) return key;
+    const img = scene.textures.get(spriteKey).getSourceImage();
+    const ch = Math.round(r.h * 2.4), cw = Math.round(ch * w / h);
+    let cx = Math.round(r.x + r.w / 2 - cw / 2);
+    const cy = Math.max(0, r.y - Math.round(r.h * 0.08));
+    if (img && img.width) cx = Math.max(0, Math.min(img.width - cw, cx));
+    const tex = scene.textures.createCanvas(key, w, h);
+    const ctx = tex.getContext();
+    ctx.fillStyle = "#4a463e";
+    ctx.fillRect(0, 0, w, h);
+    if (img && img.width) ctx.drawImage(img, cx, cy, cw, ch, 0, 0, w, h);
+    ctx.strokeStyle = "#3d3a32";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(1, 1, w - 2, h - 2);
+    tex.refresh();
+    return key;
+  }
 
   // src/view/fx.js
   var fx = {
     // Посетитель подходит к окошку. Пока один кадр — покачивание («шаги») по Y.
     // TODO(animation): заменить bob на спрайт походки, когда появятся кадры.
-    visitorArrive(scene, character, toX, done) {
+    visitorArrive(scene, character, toX, done, { speed = 1 } = {}) {
       character.stopIdleBob?.();
       const baseY = character.y;
       const walk = scene.tweens.add({
         targets: character,
         x: toX,
-        duration: 900,
+        duration: 900 / speed,
         ease: "Sine.easeOut",
         onComplete: () => {
           character.y = baseY;
@@ -2563,7 +2703,7 @@
       scene.tweens.add({
         targets: character,
         y: baseY - 10,
-        duration: 160,
+        duration: 160 / speed,
         yoyo: true,
         repeat: 5,
         ease: "Sine.inOut"
@@ -2642,11 +2782,11 @@
     const lines = [];
     let cur = "";
     for (const w of words) {
-      const next = cur ? `${cur} ${w}` : w;
-      if (next.length > maxChars && cur) {
+      const next2 = cur ? `${cur} ${w}` : w;
+      if (next2.length > maxChars && cur) {
         lines.push(cur);
         cur = w;
-      } else cur = next;
+      } else cur = next2;
     }
     if (cur) lines.push(cur);
     return lines;
@@ -2812,7 +2952,8 @@
       this.moraleVal.setText(`${m}`);
       if (state.p2) {
         const md = moraleDeltaText(state);
-        this.moraleDelta.setText(md.short).setColor(md.color);
+        const ax = anxietyForecast(state);
+        this.moraleDelta.setText(ax.count ? `${md.short} (\u0432\u0435\u0447\u0435\u0440\u043E\u043C ${ax.morale})` : md.short).setColor(ax.count ? "#e07a6a" : md.color);
         const bn = bankruptNote(state);
         this.warn.setText(bn || "").setVisible(!!bn);
       }
@@ -2902,6 +3043,7 @@
         "-------------------------",
         `\u0414\u0415\u041D\u042C\u0413\u0418   : ${s.money} $`,
         `\u041C\u041E\u0420\u0410\u041B\u042C   : ${s.morale}${s.p2 ? ` (${moraleDeltaText(s).short} \u0437\u0430 \u0434\u0435\u043D\u044C)` : ""}`,
+        ...s.p2 && anxietyForecast(s).count ? [`\u0422\u0420\u0415\u0412\u041E\u0413\u0410  : \u0432\u0435\u0447\u0435\u0440\u043E\u043C ${anxietyForecast(s).morale} \u043A \u043C\u043E\u0440\u0430\u043B\u0438`] : [],
         `\u041B\u042E\u0414\u0418     : ${s.humans}`,
         ...showType(s, "android") ? [`\u0410\u041D\u0414\u0420\u041E\u0418\u0414\u042B : ${s.androids}`] : [],
         ...showType(s, "robot") ? [`\u0420\u041E\u0411\u041E\u0422\u042B   : ${s.robots}`] : [],
@@ -3018,7 +3160,9 @@
       request: ["\u042F \u043B\u0435\u0447\u0443 \u0432\u0430\u0448\u0438\u0445 \u043B\u044E\u0434\u0435\u0439. \u041C\u043E\u0436\u043D\u043E \u043F\u043E\u0434\u043D\u044F\u0442\u044C \u0441\u0442\u0430\u0432\u043A\u0443?"]
     }
   };
+  var PROCRASTINATOR_LINES = ["\u042F \u043F\u043E \u043E\u0431\u044A\u044F\u0432\u043B\u0435\u043D\u0438\u044E. \u041D\u043E \u043C\u043E\u0436\u043D\u043E \u044F \u043D\u0430\u0447\u043D\u0443 \u0441 \u043F\u043E\u043D\u0435\u0434\u0435\u043B\u044C\u043D\u0438\u043A\u0430?", "\u0420\u0430\u0431\u043E\u0442\u0430\u0442\u044C \u043B\u044E\u0431\u043B\u044E. \u041E\u0441\u043E\u0431\u0435\u043D\u043D\u043E \u0437\u0430\u0432\u0442\u0440\u0430.", "\u041F\u043E\u0432\u044B\u0448\u0435\u043D\u0438\u0435? \u0414\u0430 \u044F \u0435\u0449\u0451 \u0438 \u043D\u0435 \u043D\u0430\u0447\u0438\u043D\u0430\u043B \u0442\u043E\u043B\u043A\u043E\u043C..."];
   function profLine(rand, kind, prof) {
+    if (prof === "\u041F\u0440\u043E\u043A\u0440\u0430\u0441\u0442\u0438\u043D\u0430\u0442\u043E\u0440") return rand.pick(PROCRASTINATOR_LINES);
     const pool = PROF_LINES[roomOfProf(prof)];
     if (!pool) return null;
     const list = kind === "request" ? pool.request : kind === "human" ? pool.human : pool.machine;
@@ -3042,10 +3186,11 @@
     }
     return rules[rules.length - 1];
   }
-  function makeVisitorP2(rand, day, kind, staff) {
+  function makeVisitorP2(rand, day, kind, staff, seed) {
     const minFw10 = Math.round(fwMin(day) * 10);
     const base = kind === "android" ? baseAndroid(rand, day, minFw10) : kind === "robot" ? baseRobot(rand, day) : baseHuman(rand, day, kind);
     const v = { kind, look: base.look, docs: base.docs, line: lineFor(rand, kind, day) };
+    if (kind === "human" && rand.chance(P2.PROCRASTINATOR_SHARE)) v.docs.resume.skill = P2.PROCRASTINATOR;
     if (kind === "android") v.docs.serial.prof = rand.pick(PROFESSIONS);
     if (kind === "robot") {
       v.docs.techsheet.prof = rand.pick(PROFESSIONS);
@@ -3059,9 +3204,10 @@
     }
     const prof = v.docs.resume?.skill || v.docs.serial?.prof || v.docs.techsheet?.prof || v.docs.statement?.prof;
     if (rand.chance(0.7)) v.line = profLine(rand, kind, prof) || v.line;
+    if (v.docs.passport && ruleWeight("docNum", day) > 0) docNumRule(seed).fix(v, rand);
     if (rand.chance(badShare(day))) {
       const ctx = { today: TODAY(day) };
-      const rules = rulesFor(day, kind).filter((r) => !r.noCorrupt);
+      const rules = rulesFor(day, kind, seed).filter((r) => !r.noCorrupt);
       if (rules.length) {
         const first2 = weightedPick(rand, rules);
         first2.corrupt(v, ctx, rand);
@@ -3088,7 +3234,7 @@
     const kinds = [];
     for (let i = 0; i < n - P2.REQUESTS_PER_DAY; i++) kinds.push(pickKind(rand, mix));
     for (let i = 0; i < P2.REQUESTS_PER_DAY; i++) kinds.push(humans.length ? "request" : "human");
-    return rand.shuffle(kinds).map((k) => makeVisitorP2(rand, day, k, k === "request" ? rand.pick(humans) : null));
+    return rand.shuffle(kinds).map((k) => makeVisitorP2(rand, day, k, k === "request" ? rand.pick(humans) : null, state.seed));
   }
 
   // src/config/debug.js
@@ -3101,7 +3247,7 @@
   };
 
   // src/game/sim.js
-  var truth = (s, v) => violations(v, s.day, true).length === 0;
+  var truth = (s, v) => violations(v, s.day, true, s.seed).length === 0;
   var honest = (s, v) => truth(s, v) ? "approve" : "reject";
   function buySeats(s, reserve, force = false) {
     const order = ["line", "assembly", "quality", "warehouse", "foundry", "paint"];
@@ -3246,7 +3392,7 @@
         render();
       };
     });
-    window.__deskDebug = { render, ui, truth: (v, day) => violations(v, day, true).length === 0 };
+    window.__deskDebug = { render, ui, truth: (v, day) => violations(v, day, true, getState()?.seed).length === 0 };
   }
   function debugRefresh() {
     if (ui && ui.panel.style.display !== "none" && ui.tab === "formula") render();
@@ -3264,7 +3410,7 @@
     out.push(`\u0414\u0415\u041D\u042C ${s.day}  \u043F\u043B\u0430\u043D ${planOf(s)} (\u0441\u0442\u0443\u043F\u0435\u043D\u044C ${s.planLevel ?? s.day}, \u0440\u0430\u0441\u0442\u0451\u0442 \u0442\u043E\u043B\u044C\u043A\u043E \u043F\u0440\u0438 \u0432\u044B\u043F\u043E\u043B\u043D\u0435\u043D\u0438\u0438; \u043F\u043E\u0442\u043E\u043B\u043E\u043A ${P2.PLAN_CAP})  \u0434\u0435\u043D\u044C\u0433\u0438 ${s.money}  \u043C\u043E\u0440\u0430\u043B\u044C ${s.morale} (\u0443\u0442\u0440\u043E\u043C ${s.moraleDayStart})`);
     out.push(`\u043F\u0440\u043E\u0433\u043D\u043E\u0437 \u0431\u0435\u0437 \u0431\u0440\u043E\u0441\u043A\u0430 \xB1${P2.SPREAD * 100}%: ${sh.output}`);
     out.push("");
-    out.push("\u0432\u044B\u043F\u0443\u0441\u043A = \u0431\u0430\u0437\u0430 \xD7 \u043C\u043E\u0440\u0430\u043B\u044C \xD7 \u0443\u0441\u0442\u0430\u043B\u043E\u0441\u0442\u044C \xD7 \u0441\u0442\u0443\u043F\u043E\u0440 \xD7 \u043A\u043E\u043C\u043D\u0430\u0442\u0430 \xD7 \u043F\u0440\u043E\u0444\u0435\u0441\u0441\u0438\u044F(2 / 1) \xD7 (1+\u0441\u043E\u0441\u0435\u0434\u0438) \xD7 \u0434\u043E\u043A\u0443\u043C\u0435\u043D\u0442 \xD7 \u0431\u0440\u043E\u0441\u043E\u043A, \u0437\u0430\u0442\u0435\u043C \u2212\u0431\u0440\u0430\u043A%");
+    out.push("\u0432\u044B\u043F\u0443\u0441\u043A = \u0431\u0430\u0437\u0430 \xD7 \u043C\u043E\u0440\u0430\u043B\u044C \xD7 \u0443\u0441\u0442\u0430\u043B\u043E\u0441\u0442\u044C \xD7 \u0441\u0442\u0443\u043F\u043E\u0440 \xD7 \u043A\u043E\u043C\u043D\u0430\u0442\u0430 \xD7 \u043F\u0440\u043E\u0444\u0435\u0441\u0441\u0438\u044F(1.5 / 0.75) \xD7 \u0441\u0435\u0440\u0432\u0438\u0441(1+0.3\xB7\u0441\u0438\u043B\u0430) \xD7 (1+\u0441\u043E\u0441\u0435\u0434\u0438) \xD7 \u0434\u043E\u043A\u0443\u043C\u0435\u043D\u0442 \xD7 \u0431\u0440\u043E\u0441\u043E\u043A, \u0437\u0430\u0442\u0435\u043C \u2212\u0431\u0440\u0430\u043A%");
     for (const room of ROOMS) {
       const ws = sh.workers.filter((w) => w.roomId === room.id);
       if (!ws.length) continue;
@@ -3285,7 +3431,7 @@
     const m = mixFor(s.day);
     out.push("");
     out.push(`\u0434\u0435\u043D\u044C ${s.day}: \u043E\u0447\u0435\u0440\u0435\u0434\u044C ${queueLength(s.day)}, \u043B\u044E\u0434\u0438/\u0430\u043D\u0434\u0440./\u0440\u043E\u0431\u043E\u0442\u044B ${Math.round(m.human * 100)}/${Math.round(m.android * 100)}/${Math.round(m.robot * 100)} %, \u043F\u0440\u043E\u0448\u0438\u0432\u043A\u0430 \u2265 ${fwMin(s.day)}`);
-    out.push(`\u043F\u0440\u0430\u0432\u0438\u043B\u0430: ${rulesFor(s.day).map((r) => `${r.id}(${f2(r.weight)})`).join(" ")}`);
+    out.push(`\u043F\u0440\u0430\u0432\u0438\u043B\u0430: ${rulesFor(s.day, void 0, s.seed).map((r) => `${r.id}(${f2(r.weight)})`).join(" ")}`);
     return out.join("\n");
   }
   var simCache = null;
@@ -3306,28 +3452,83 @@ ${simCache}
   var TIPS = {
     floor: "\u042D\u0442\u043E \u0446\u0435\u0445. \u0422\u044F\u043D\u0438\u0442\u0435 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0443 \u0438\u0437 \u043E\u0431\u0449\u0435\u0433\u043E \u0441\u043F\u0438\u0441\u043A\u0430 \u043D\u0430 \u043C\u0435\u0441\u0442\u043E \u0432 \u043A\u043E\u043C\u043D\u0430\u0442\u0435. \u041C\u044B\u0448\u044C\u044E \u0438\u043B\u0438 \u043F\u0430\u043B\u044C\u0446\u0435\u043C; \u043C\u043E\u0436\u043D\u043E \u0438 \u0442\u0430\u043A: \u0442\u0430\u043F \u043F\u043E \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0435, \u0437\u0430\u0442\u0435\u043C \u043F\u043E \u043C\u0435\u0441\u0442\u0443.",
     bench: "\u041A\u0442\u043E \u043D\u0435 \u043D\u0430 \u043C\u0435\u0441\u0442\u0435 \u2014 \u0432 \u043E\u0431\u0449\u0435\u043C \u0441\u043F\u0438\u0441\u043A\u0435. \u041B\u044E\u0434\u044F\u043C \u0442\u0430\u043C \u043F\u043B\u043E\u0445\u043E: \u0431\u0435\u0437\u0434\u0435\u043B\u044C\u0435 \u0431\u044C\u0451\u0442 \u043F\u043E \u043C\u043E\u0440\u0430\u043B\u0438.",
-    tone: "\u0426\u0432\u0435\u0442 \u043A\u043E\u043C\u043D\u0430\u0442\u044B \u2014 \u0433\u0440\u0443\u0431\u0430\u044F \u043F\u043E\u0434\u0441\u043A\u0430\u0437\u043A\u0430: \u0437\u0435\u043B\u0451\u043D\u044B\u0439 \u2014 \u0445\u043E\u0440\u043E\u0448\u043E, \u0436\u0451\u043B\u0442\u044B\u0439 \u2014 \u0442\u0430\u043A \u0441\u0435\u0431\u0435, \u043A\u0440\u0430\u0441\u043D\u044B\u0439 \u2014 \u043F\u043B\u043E\u0445\u043E. \u0422\u043E\u0447\u043D\u044B\u0435 \u0447\u0438\u0441\u043B\u0430 \u2014 \u0432 \u0443\u0442\u0440\u0435\u043D\u043D\u0435\u043C \u043E\u0442\u0447\u0451\u0442\u0435.",
+    tone: "\u0426\u0432\u0435\u0442 \u043A\u043E\u043C\u043D\u0430\u0442\u044B \u2014 \u0433\u0440\u0443\u0431\u0430\u044F \u043F\u043E\u0434\u0441\u043A\u0430\u0437\u043A\u0430: \u0437\u0435\u043B\u0451\u043D\u044B\u0439 \u2014 \u0445\u043E\u0440\u043E\u0448\u043E, \u0436\u0451\u043B\u0442\u044B\u0439 \u2014 \u0442\u0430\u043A \u0441\u0435\u0431\u0435, \u043A\u0440\u0430\u0441\u043D\u044B\u0439 \u2014 \u043F\u043B\u043E\u0445\u043E. \u0412\u043D\u0438\u0437\u0443 \u043A\u043E\u043C\u043D\u0430\u0442\u044B \u2014 \u043E\u0436\u0438\u0434\u0430\u0435\u043C\u044B\u0439 \u0432\u044B\u043F\u0443\u0441\u043A.",
     buy: "\u041C\u0435\u0441\u0442\u0430 \u0438 \u043A\u043E\u043C\u043D\u0430\u0442\u044B \u043F\u043E\u043A\u0443\u043F\u0430\u044E\u0442\u0441\u044F \u0437\u0430 \u0434\u0435\u043D\u044C\u0433\u0438. \u0411\u043E\u043B\u044C\u0448\u0435 \u043C\u0435\u0441\u0442 \u2014 \u0431\u043E\u043B\u044C\u0448\u0435 \u0432\u044B\u043F\u0443\u0441\u043A.",
     fire: "\u041F\u0435\u0440\u0435\u0442\u0430\u0449\u0438\u0442\u0435 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0443 \u043D\u0430 \xAB\u0423\u0432\u043E\u043B\u0438\u0442\u044C\xBB \u0438\u043B\u0438 \xAB\u0417\u0430\u043C\u0435\u043D\u0438\u0442\u044C \u0440\u043E\u0431\u043E\u0442\u043E\u043C\xBB.",
     endShift: "\u041E\u0447\u0435\u0440\u0435\u0434\u044C \u043F\u0443\u0441\u0442\u0430. \u041A\u043E\u0433\u0434\u0430 \u0440\u0430\u0441\u0441\u0442\u0430\u043D\u043E\u0432\u043A\u0430 \u0433\u043E\u0442\u043E\u0432\u0430 \u2014 \xAB\u0417\u0430\u0432\u0435\u0440\u0448\u0438\u0442\u044C \u0441\u043C\u0435\u043D\u0443\xBB.",
-    report: "\u0423\u0442\u0440\u0435\u043D\u043D\u0438\u0439 \u043E\u0442\u0447\u0451\u0442: \u0433\u043B\u0430\u0432\u043D\u043E\u0435 \u2014 \u043A\u0440\u0443\u043F\u043D\u043E, \u043E\u0441\u0442\u0430\u043B\u044C\u043D\u043E\u0435 \u2014 \u0444\u043E\u043D\u043E\u043C."
+    report: "\u0423\u0442\u0440\u0435\u043D\u043D\u0438\u0439 \u043E\u0442\u0447\u0451\u0442: \u0433\u043B\u0430\u0432\u043D\u043E\u0435 \u2014 \u043A\u0440\u0443\u043F\u043D\u043E, \u043E\u0441\u0442\u0430\u043B\u044C\u043D\u043E\u0435 \u2014 \u0444\u043E\u043D\u043E\u043C.",
+    howTo: "\u0414\u043E\u043A\u0443\u043C\u0435\u043D\u0442\u044B \u043C\u043E\u0436\u043D\u043E \u0434\u0432\u0438\u0433\u0430\u0442\u044C. \u0421\u0432\u0435\u0440\u044F\u0439\u0442\u0435 \u0441 \u043F\u0440\u0430\u0432\u0438\u043B\u0430\u043C\u0438 \u043D\u0430 \u043C\u043E\u043D\u0438\u0442\u043E\u0440\u0435 \u0438 \u0436\u043C\u0438\u0442\u0435 \u041E\u0414\u041E\u0411\u0420\u0418\u0422\u042C \u0438\u043B\u0438 \u041E\u0422\u041A\u0410\u0417\u0410\u0422\u042C. \u041F\u0440\u0438\u043D\u044F\u0442\u044B\u0435 \u0438\u0434\u0443\u0442 \u0432 \u043E\u0431\u0449\u0438\u0439 \u0441\u043F\u0438\u0441\u043E\u043A \u0446\u0435\u0445\u0430 \u2014 \u0440\u0430\u0441\u0441\u0442\u0430\u0432\u044C\u0442\u0435 \u0438\u0445 \u043F\u043E \u043C\u0435\u0441\u0442\u0430\u043C (\u043A\u043D\u043E\u043F\u043A\u0430 \u0426\u0415\u0425).",
+    anxiety: "\u0427\u0435\u043B\u043E\u0432\u0435\u043A \u0431\u0435\u0437 \u0434\u0435\u043B\u0430 \u043A\u043E\u043F\u0438\u0442 \u043E\u0447\u043A\u0438 \u0442\u0440\u0435\u0432\u043E\u0433\u0438. \u0411\u043E\u043B\u044C\u0448\u0435 2 (\u0443 \u043F\u0440\u043E\u043A\u0440\u0430\u0441\u0442\u0438\u043D\u0430\u0442\u043E\u0440\u0430 \u2014 \u0431\u043E\u043B\u044C\u0448\u0435 3) \u2014 \u043A\u0430\u0436\u0434\u044B\u0439 \u0432\u0435\u0447\u0435\u0440 \u22121 \u043A \u043C\u043E\u0440\u0430\u043B\u0438.",
+    service: "\u0421\u0435\u0440\u0432\u0438\u0441\u043D\u044B\u0435 \u043A\u043E\u043C\u043D\u0430\u0442\u044B \u0443\u0441\u0438\u043B\u0438\u0432\u0430\u044E\u0442 \u0441\u0432\u043E\u0438 \u043F\u0430\u0440\u044B: \u0420\u0435\u043C\u043E\u043D\u0442 \u2014 \u041A\u043E\u043D\u0432\u0435\u0439\u0435\u0440 \u0438 \u041A\u043E\u043D\u0442\u0440\u043E\u043B\u044C, \u0421\u0442\u043E\u043B\u043E\u0432\u0430\u044F \u2014 \u0421\u0431\u043E\u0440\u043A\u0443 \u0438 \u0421\u043A\u043B\u0430\u0434, \u041C\u0435\u0434\u043F\u0443\u043D\u043A\u0442 \u2014 \u041B\u0438\u0442\u0435\u0439\u043A\u0443 \u0438 \u041F\u043E\u043A\u0440\u0430\u0441\u043A\u0443. \u0421\u0438\u043B\u0430 \u2014 \u0438\u0437 4 \u043C\u0435\u0441\u0442."
   };
+  var MEM = /* @__PURE__ */ new Set();
   function seen() {
+    let s = {};
     try {
-      return JSON.parse(localStorage.getItem(KEY2) || "{}");
+      s = JSON.parse(localStorage.getItem(KEY2) || "{}");
     } catch (_) {
-      return {};
+      s = {};
     }
+    for (const id of MEM) s[id] = 1;
+    return s;
   }
   function tip(id) {
     const s = seen();
     if (s[id] || !TIPS[id]) return null;
     s[id] = 1;
+    MEM.add(id);
     try {
       localStorage.setItem(KEY2, JSON.stringify(s));
     } catch (_) {
     }
     return TIPS[id];
+  }
+
+  // src/view/Popup.js
+  var Q = /* @__PURE__ */ new WeakMap();
+  function queueOf(scene) {
+    if (!Q.has(scene)) {
+      Q.set(scene, { list: [], open: null });
+      scene.events.once("shutdown", () => Q.delete(scene));
+    }
+    return Q.get(scene);
+  }
+  function popup(scene, opts) {
+    const q = queueOf(scene);
+    return new Promise((resolve) => {
+      q.list.push({ ...opts, resolve });
+      if (!q.open) next(scene);
+    });
+  }
+  function next(scene) {
+    const q = queueOf(scene);
+    const o = q.list.shift();
+    if (!o) {
+      q.open = null;
+      return;
+    }
+    const W2 = o.width || 300, x = o.x ?? 640, y = o.y ?? 360, D = o.depth ?? 7e3;
+    const title = scene.add.text(0, 0, o.title || "\u041F\u041E\u0414\u0421\u041A\u0410\u0417\u041A\u0410", { fontFamily: THEME.fontHud, fontSize: "14px", fontStyle: "bold", color: "#ffd166" }).setOrigin(0.5, 0);
+    const body = scene.add.text(0, 0, o.text, { fontFamily: THEME.fontHud, fontSize: "14px", color: "#e6d7b0", align: "center", wordWrap: { width: W2 - 24 } }).setOrigin(0.5, 0);
+    const ok = scene.add.text(0, 0, "[ \u041E\u041A ]", { fontFamily: THEME.fontHud, fontSize: "16px", fontStyle: "bold", color: "#1d1a12", backgroundColor: "#ffd166", padding: { x: 14, y: 3 } }).setOrigin(0.5, 0);
+    const h = 10 + title.height + 8 + body.height + 10 + ok.height + 10;
+    const bg = scene.add.rectangle(0, 0, W2, h, 1841686, 0.97).setOrigin(0.5, 0).setStrokeStyle(2, 16765286);
+    title.setY(10);
+    body.setY(10 + title.height + 8);
+    ok.setY(h - ok.height - 10);
+    const c = scene.add.container(x, y, [bg, title, body, ok]).setDepth(D);
+    c.setScale(0.9).setAlpha(0);
+    scene.tweens.add({ targets: c, scale: 1, alpha: 1, duration: 140 });
+    ok.setInteractive({ useHandCursor: true }).once("pointerdown", () => {
+      c.destroy();
+      o.resolve();
+      next(scene);
+    });
+    q.open = c;
+  }
+  function hint(scene, id, pos = {}) {
+    const t = tip(id);
+    return t ? popup(scene, { title: "\u041F\u041E\u0414\u0421\u041A\u0410\u0417\u041A\u0410", text: t, ...pos }) : Promise.resolve();
   }
 
   // src/scenes/DeskScene.js
@@ -3338,8 +3539,10 @@ ${simCache}
     }
     init(data) {
       this.state = data.state;
+      this.finale = !!data.finale;
     }
     create() {
+      if (this.finale) return this.createFinale();
       const s = this.state;
       this.dayCfg = s.p2 ? dayConfig(s) : DAYS[s.day - 1];
       this.queue = s.p2 ? makeQueueP2(s) : makeDayQueue(s.seed, s.day);
@@ -3373,7 +3576,55 @@ ${simCache}
       this.setButtons(false);
       attachFullscreenButton(this);
       if (s.p2) this.setupPart2();
+      if (s.p2) this.announceRules();
       this.nextVisitor();
+    }
+    // pt249u: каждое новое для игрока правило — окошко «НОВОЕ ПРАВИЛО» над монитором до «ОК» (стартовые — так же)
+    announceRules() {
+      const s = this.state;
+      s.knownRules = s.knownRules || [];
+      const mon = { x: 172, w: 240, ...this.layout.monitor || {} };
+      const fresh = (this.dayCfg.rules || []).filter((r) => !s.knownRules.includes(r.id));
+      for (const r of fresh) {
+        s.knownRules.push(r.id);
+        popup(this, { title: "\u041D\u041E\u0412\u041E\u0415 \u041F\u0420\u0410\u0412\u0418\u041B\u041E", text: r.text, x: mon.x + mon.w / 2, y: 64, width: 280 });
+      }
+      if (s.day === 1) hint(this, "howTo", { x: 740, y: 150 });
+    }
+    // pt249u: особый финал — один робот без документов на половине скорости, одно правило, одна кнопка
+    createFinale() {
+      const layout = this.registry.get("manifest").layout;
+      this.layout = layout;
+      this.DEPTH = { ...FALLBACK_DEPTH, ...layout.depths || {} };
+      this.slot = { x: layout.charSlotX, y: layout.charBottomY };
+      const D = this.DEPTH;
+      this.cameras.main.fadeIn(600, 0, 0, 0);
+      if (this.textures.exists("bg_wall")) this.add.image(0, 0, "bg_wall").setOrigin(0).setDepth(D.wall);
+      if (this.textures.exists("bg_booth")) this.add.image(0, 0, "bg_booth").setOrigin(0).setDepth(D.booth);
+      else {
+        this.add.image(0, 0, "bg_room").setOrigin(0).setDepth(D.wall);
+        this.add.image(0, 380, "desk_top").setOrigin(0).setDepth(D.desk);
+      }
+      const cfg = { day: this.state.day, title: "\u041F\u041E\u0421\u041B\u0415\u0414\u041D\u0418\u0419 \u0414\u0415\u041D\u042C \xB7 ", date: "", quota: "\u2014", memo: null, rulesText: [FINALE.rule] };
+      this.monitor = new Monitor(this, cfg, this.state, 0);
+      this.monitor.hit.disableInteractive();
+      this.character = new Character(this, -220, this.slot.y, { kind: "robot", sprite: "robot", head: "robot_0", clothes: "robot_0" }).setDepth(D.characters);
+      fx.visitorArrive(this, this.character, this.slot.x, () => {
+        this.say(FINALE.robotLine);
+        const btn = this.add.text(1188, 560, `[ ${FINALE.button} ]`, { fontFamily: THEME.fontHud, fontSize: "26px", fontStyle: "bold", color: "#1d1a12", backgroundColor: "#9ecb7a", padding: { x: 14, y: 8 } }).setOrigin(0.5).setDepth(D.buttons).setInteractive({ useHandCursor: true });
+        btn.once("pointerdown", () => {
+          btn.disableInteractive();
+          const black = this.add.rectangle(0, 0, 1280, 720, 0).setOrigin(0).setDepth(9e3).setAlpha(0);
+          const thanks = this.add.text(640, 360, FINALE.thanks, { fontFamily: THEME.fontHud, fontSize: "48px", fontStyle: "bold", color: "#e6d7b0" }).setOrigin(0.5).setDepth(9001).setAlpha(0);
+          this.tweens.add({
+            targets: black,
+            alpha: 1,
+            duration: 4e3,
+            ease: "Sine.easeIn",
+            onComplete: () => this.tweens.add({ targets: thanks, alpha: 1, duration: 2500 })
+          });
+        });
+      }, { speed: 0.5 });
     }
     // ---------- часть 2: кнопки «ЦЕХ» и «ЗАВЕРШИТЬ СМЕНУ», возврат из цеха ----------
     // TODO(view): кнопки — заглушки-текст; место и вид — сюда (layout.part2Buttons в манифесте).
@@ -3444,7 +3695,8 @@ ${simCache}
       this.phase = "arriving";
       this.hud.update(this.state, this.queue.length + 1, this.total);
       this.monitor.update(this.state, this.queue.length + 1, this.total);
-      this.character = new Character(this, -220, this.slot.y, this.visitor.look).setDepth(this.DEPTH.characters);
+      const fromRight = this.visitor.kind === "request";
+      this.character = new Character(this, fromRight ? 1500 : -220, this.slot.y, this.visitor.look).setDepth(this.DEPTH.characters);
       fx.visitorArrive(this, this.character, this.slot.x, () => {
         this.say(this.visitor.line);
         this.dealDocs();
@@ -3510,7 +3762,7 @@ ${simCache}
           this.docs.forEach((d) => d.destroy());
           this.docs = [];
         });
-        fx.visitorLeave(this, this.character, kind === "reject" ? -1 : 1, () => {
+        fx.visitorLeave(this, this.character, v.kind === "request" ? 1 : kind === "reject" ? -1 : 1, () => {
           this.character.destroy();
           this.nextVisitor();
         });
@@ -3529,8 +3781,8 @@ ${simCache}
       if (this.state.p2) {
         this.phase = "done";
         this.endBtn.setVisible(true);
-        const t = tip("endShift");
-        this.showBanner({ ok: true, text: t || "\u041E\u0447\u0435\u0440\u0435\u0434\u044C \u043F\u0443\u0441\u0442\u0430. \u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u0446\u0435\u0445 \u0438 \u0437\u0430\u0432\u0435\u0440\u0448\u0438\u0442\u0435 \u0441\u043C\u0435\u043D\u0443.", moneyDelta: 0, fine: 0, bonus: 0, moraleDelta: 0 });
+        hint(this, "endShift", { x: 740, y: 360 });
+        this.showBanner({ ok: true, text: "\u041E\u0447\u0435\u0440\u0435\u0434\u044C \u043F\u0443\u0441\u0442\u0430. \u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u0446\u0435\u0445 \u0438 \u0437\u0430\u0432\u0435\u0440\u0448\u0438\u0442\u0435 \u0441\u043C\u0435\u043D\u0443.", moneyDelta: 0, fine: 0, bonus: 0, moraleDelta: 0 });
         this.hud.update(this.state, 0, this.total);
         return;
       }
@@ -3584,16 +3836,16 @@ ${simCache}
         T(640, 520, "\u0421\u043E\u0432\u0435\u0442 \u0434\u0438\u0440\u0435\u043A\u0442\u043E\u0440\u043E\u0432 \u0443\u0436\u0435 \u0433\u043E\u0442\u043E\u0432\u0438\u0442 \u043D\u043E\u0432\u044B\u0435 \u0442\u0440\u0435\u0431\u043E\u0432\u0430\u043D\u0438\u044F.", { fontSize: "17px", color: dim }).setOrigin(0.5);
       }
       const btn = this.add.text(640, 678, `[ ${label} ]`, { fontFamily: "sans-serif", fontSize: "26px", fontStyle: "bold", color: "#ffd166" }).setOrigin(0.5).setInteractive({ useHandCursor: true });
-      const next = () => {
+      const next2 = () => {
         if (final) this.scene.start("Menu");
         else {
           s.day += 1;
           this.scene.start("Desk", { state: s });
         }
       };
-      btn.once("pointerdown", next);
-      this.input.keyboard.once("keydown-ENTER", next);
-      this.input.keyboard.once("keydown-SPACE", next);
+      btn.once("pointerdown", next2);
+      this.input.keyboard.once("keydown-ENTER", next2);
+      this.input.keyboard.once("keydown-SPACE", next2);
       attachFullscreenButton(this);
     }
   };
@@ -3601,6 +3853,13 @@ ${simCache}
   // src/view/floor/StaffCard.js
   var CARD = { w: 148, h: 84 };
   var gradeText = (w) => w.grade != null ? `\u0440\u0430\u0437\u0440\u044F\u0434 ${w.grade}` : "\u0440\u0430\u0437\u0440\u044F\u0434 \u2014";
+  function bustFor(scene, look, w = 48, h = 48) {
+    const manifest = scene.registry.get("manifest");
+    const def = look?.sprite && manifest.characters?.[look.sprite];
+    const key = def?.key || (look?.sprite ? `char_${look.sprite}` : null);
+    if (key && scene.textures.exists(key)) return bustKey(scene, key, def?.headRect, w, h);
+    return null;
+  }
   function portraitFor(scene, look, size = 48) {
     const manifest = scene.registry.get("manifest");
     const def = look?.sprite && manifest.characters?.[look.sprite];
@@ -3616,10 +3875,11 @@ ${simCache}
     parts.push(`\u0432\u0447\u0435\u0440\u0430 ${w.lastOutput ?? "\u2014"}`);
     return parts.join(" \xB7 ");
   }
+  var CARD_BG = { human: 14996142, android: 12179920, robot: 14264186 };
   function makeStaffCard(scene, x, y, w, { onBench = false, selected = false } = {}) {
     const c = scene.add.container(x, y);
     const gloomy = onBench && w.type === "human";
-    const bg = scene.add.rectangle(0, 0, CARD.w, CARD.h, gloomy ? 9410467 : 14996142).setOrigin(0).setStrokeStyle(selected ? 3 : 2, selected ? 16765286 : 4864552);
+    const bg = scene.add.rectangle(0, 0, CARD.w, CARD.h, gloomy ? 9410467 : CARD_BG[w.type] ?? CARD_BG.human).setOrigin(0).setStrokeStyle(selected ? 3 : 2, selected ? 16765286 : 4864552);
     c.add(bg);
     const pk = portraitFor(scene, w.look, 50);
     if (pk) {
@@ -3641,6 +3901,15 @@ ${simCache}
     if (gloomy) {
       c.add(scene.add.text(CARD.w - 4, 3, "\u2601", { fontSize: "16px", color: "#2a3a5a" }).setOrigin(1, 0));
       c.add(scene.add.text(CARD.w - 4, 67, "\u043C\u0430\u0435\u0442\u0441\u044F", { fontFamily: THEME.fontHud, fontSize: "9px", color: "#1a2a4a" }).setOrigin(1, 0));
+    }
+    if (w.type === "human" && (onBench || w.anxiety)) {
+      const drops = onBench && !w.injured && (w.anxiety || 0) + 1 > anxietyLimit(w);
+      c.add(scene.add.text(
+        CARD.w - 4,
+        22,
+        `\u0442\u0440\u0435\u0432\u043E\u0433\u0430 ${w.anxiety || 0}/${anxietyLimit(w)}${drops ? " \u2192 \u22121" : ""}`,
+        { fontFamily: THEME.fontHud, fontSize: "9px", fontStyle: "bold", color: drops ? "#ffffff" : "#1a2a4a", backgroundColor: drops ? "#a02a1a" : void 0, padding: { x: 2, y: 0 } }
+      ).setOrigin(1, 0));
     }
     c.setSize(CARD.w, CARD.h);
     c.staff = w;
@@ -3735,7 +4004,7 @@ ${simCache}
       attachFullscreenButton(this);
       attachDebugLayer(this);
       this.refresh();
-      this.toast(tip("floor"));
+      hint(this, "floor");
     }
     clear() {
       this.layer.forEach((o) => o.destroy());
@@ -3759,8 +4028,10 @@ ${simCache}
         { fontFamily: THEME.fontHud, fontSize: "16px", fontStyle: "bold", color: s.money < 0 ? "#e07a6a" : THEME.hudText }
       ).setOrigin(0, 0.5));
       const mdT = this.add$(this.add.text(top.x + top.width, 29, md.text, { fontFamily: THEME.fontHud, fontSize: "16px", fontStyle: "bold", color: md.color }).setOrigin(0, 0.5));
+      const ax = anxietyForecast(s);
+      const axT = this.add$(this.add.text(mdT.x + mdT.width + (ax.count ? 8 : 0), 29, ax.count ? `(\u0432\u0435\u0447\u0435\u0440\u043E\u043C ${ax.morale} \u043E\u0442 \u0442\u0440\u0435\u0432\u043E\u0433\u0438)` : "", { fontFamily: THEME.fontHud, fontSize: "13px", fontStyle: "bold", color: "#e07a6a" }).setOrigin(0, 0.5));
       this.add$(this.add.text(
-        mdT.x + mdT.width + 12,
+        axT.x + axT.width + 12,
         29,
         `\u043F\u043B\u0430\u043D ${cfg.quota} \xB7 \u043E\u0436\u0438\u0434\u0430\u0435\u0442\u0441\u044F ${exp.total}`,
         { fontFamily: THEME.fontHud, fontSize: "16px", fontStyle: "bold", color: exp.total >= cfg.quota ? "#9ecb7a" : "#e0b020" }
@@ -3768,11 +4039,6 @@ ${simCache}
       const bn = bankruptNote(s);
       if (bn) this.add$(this.add.text(400, 646, bn, { fontFamily: THEME.fontHud, fontSize: "14px", fontStyle: "bold", color: "#fff", backgroundColor: "#7a1a10", padding: { x: 8, y: 4 } }).setOrigin(0.5, 0));
       this.button(1190, 29, "[ \u041A \u041E\u041A\u041D\u0423 ]", () => this.back(), 16);
-      this.button(800, 29, "\u043A\u0430\u043A \u0432\u0447\u0435\u0440\u0430", () => {
-        restoreYesterday(s);
-        this.refresh();
-      }, 13);
-      this.button(900, 29, "\u043E\u0442\u0447\u0451\u0442", () => this.peekReport(), 13, !s.lastReport);
       if (this.queueDone) this.button(1040, 29, "[ \u0417\u0410\u0412\u0415\u0420\u0428\u0418\u0422\u042C \u0421\u041C\u0415\u041D\u0423 ]", () => this.endShift(), 15);
       for (const room of ROOMS) {
         const fr = s.floor.rooms[room.id];
@@ -3780,7 +4046,7 @@ ${simCache}
         const info = {
           price: roomPrice(room.id),
           onBuyRoom: () => this.act(buyRoom(s, room.id), "buy"),
-          seatPrice: fr.owned && fr.seats < P2.SEATS_MAX ? seatPrice(s, room.id) : null,
+          seatPrice: fr.owned && fr.seats < P2.SEATS_MAX ? seatPrice(s) : null,
           onBuySeat: () => this.act(buySeat(s, room.id), "buy"),
           expected: fr.owned ? exp.rooms[room.id] : null
         };
@@ -3814,7 +4080,8 @@ ${simCache}
       this.zone(ZONES.fire, "\u0423\u0412\u041E\u041B\u0418\u0422\u042C", 6040096);
       this.zone(ZONES.replace, s.day >= P2.REPLACE_FROM_DAY ? `\u0417\u0410\u041C\u0415\u041D\u0418\u0422\u042C \u0420\u041E\u0411\u041E\u0422\u041E\u041C \xB7 ${P2.REPLACE_COST} $` : "\u0417\u0410\u041C\u0415\u041D\u0410 \u2014 \u0421\u041E 2-\u0413\u041E \u0414\u041D\u042F", 3816006);
       debugRefresh();
-      if (list.some((w) => w.type === "human")) this.toast(tip("bench"));
+      if (list.some((w) => w.type === "human")) hint(this, "bench");
+      if (anxietyForecast(s).count || list.some((w) => w.anxiety)) hint(this, "anxiety");
     }
     button(x, y, label, fn, size = 18, disabled = false) {
       const t = this.add$(this.add.text(x, y, label, { fontFamily: THEME.fontHud, fontSize: `${size}px`, fontStyle: "bold", color: disabled ? "#6a6250" : "#ffd166", backgroundColor: "#2a241c", padding: { x: 8, y: 3 } }).setOrigin(0.5));
@@ -3827,15 +4094,15 @@ ${simCache}
     }
     seatFigure(w, r) {
       const c = this.add$(this.add.container(r.x, r.y));
-      const pk = portraitFor(this, w.look, 44);
+      const pk = bustFor(this, w.look, 48, 46);
       const absent = w.injured || w.broken;
-      if (pk) c.add(this.add.image(5, 2, pk).setOrigin(0).setDisplaySize(44, 44).setAlpha(absent ? 0.35 : 1));
-      else c.add(this.add.rectangle(5, 2, 44, 44, 5591114).setOrigin(0));
+      if (pk) c.add(this.add.image(3, 1, pk).setOrigin(0).setDisplaySize(48, 46).setAlpha(absent ? 0.35 : 1));
+      else c.add(this.add.rectangle(3, 1, 48, 46, 5591114).setOrigin(0));
       const first2 = w.type === "human" ? splitName(w.name).first : w.name;
       c.add(this.add.text(SEAT.w / 2, 47, w.injured ? "\u0442\u0440\u0430\u0432\u043C\u0430" : w.broken ? "\u043F\u043E\u043B\u043E\u043C\u043A\u0430" : first2, { fontFamily: THEME.fontHud, fontSize: "9px", color: THEME.hudText }).setOrigin(0.5, 0));
       const at = this.seatRoomOf(w.id);
       const match = at && profMatches(w, at);
-      c.add(this.add.text(SEAT.w / 2, SEAT.h - 1, `${profShort(w.prof)}\xB7${w.grade ?? "\u2014"}${match ? " \xD72" : ""}`, { fontFamily: THEME.fontHud, fontSize: "9px", fontStyle: "bold", color: match ? "#9ecb7a" : "#d8d0c0" }).setOrigin(0.5, 1));
+      c.add(this.add.text(SEAT.w / 2, SEAT.h - 1, `${profShort(w.prof)}\xB7${w.grade ?? "\u2014"}${at ? match ? " \xD71.5" : " 75%" : ""}`, { fontFamily: THEME.fontHud, fontSize: "9px", fontStyle: "bold", color: match ? "#9ecb7a" : "#d8d0c0" }).setOrigin(0.5, 1));
       if (this.selected === w.id) c.add(this.add.rectangle(0, 0, SEAT.w, SEAT.h).setOrigin(0).setStrokeStyle(3, 16765286));
       c.setSize(SEAT.w, SEAT.h);
       if (!absent) this.tweens.add({ targets: c.list[0], y: 0, duration: 600 + Math.random() * 300, yoyo: true, repeat: -1, ease: "Sine.inOut" });
@@ -3855,8 +4122,8 @@ ${simCache}
       if (t?.kind === "seat") {
         const room = roomById(t.roomId);
         line += profMatches(w, t.roomId) ? `
-\u2192 ${room.name}: \u0441\u0432\u043E\u044F \u043F\u0440\u043E\u0444\u0435\u0441\u0441\u0438\u044F, \u043D\u0430\u0432\u044B\u043A 200 %` : `
-\u2192 ${room.name}: \u043D\u0435 \u0441\u0432\u043E\u044F \u043F\u0440\u043E\u0444\u0435\u0441\u0441\u0438\u044F, \u043D\u0430\u0432\u044B\u043A 100 %`;
+\u2192 ${room.name}: \u0441\u0432\u043E\u044F \u043F\u0440\u043E\u0444\u0435\u0441\u0441\u0438\u044F, \u043D\u0430\u0432\u044B\u043A ${Math.round(P2.PROF_MATCH * 100)} %` : `
+\u2192 ${room.name}: \u043D\u0435 \u0441\u0432\u043E\u044F \u043F\u0440\u043E\u0444\u0435\u0441\u0441\u0438\u044F, \u043D\u0430\u0432\u044B\u043A ${Math.round(P2.PROF_MISMATCH * 100)} %`;
       }
       if (!this.dragTipObj) this.dragTipObj = this.add.text(0, 0, "", { fontFamily: THEME.fontHud, fontSize: "13px", fontStyle: "bold", color: "#1d1a12", backgroundColor: "#ffe9a8", padding: { x: 6, y: 4 } }).setDepth(6500);
       this.dragTipObj.setText(line).setPosition(Math.min(x + 18, 1280 - this.dragTipObj.width - 4), Math.max(4, y - 52));
@@ -3936,7 +4203,7 @@ ${simCache}
       if (res && res.ok === false && res.why) this.toast(res.why);
       if (res?.moraleDelta) this.toast(`\u043C\u043E\u0440\u0430\u043B\u044C ${res.moraleDelta > 0 ? "+" : "\u2212"}${Math.abs(res.moraleDelta)}`);
       this.refresh();
-      if (tipId) this.toast(tip(tipId));
+      if (tipId) hint(this, tipId);
     }
     toast(text2) {
       if (!text2) return;
@@ -3961,6 +4228,7 @@ ${simCache}
   };
 
   // src/scenes/ReportScene.js
+  var roomName = (id) => ROOMS.find((x) => x.id === id)?.name || id;
   var ReportScene = class extends Phaser.Scene {
     constructor() {
       super("Report");
@@ -4003,8 +4271,8 @@ ${simCache}
         ];
         let x = 80;
         for (const [str, color] of parts) {
-          const t2 = T(x, 184 + 3 * 20, str, { fontSize: "13px", color, fontStyle: color === dim ? "normal" : "bold" });
-          x += t2.width;
+          const t = T(x, 184 + 3 * 20, str, { fontSize: "13px", color, fontStyle: color === dim ? "normal" : "bold" });
+          x += t.width;
         }
       }
       if (!r.ending && r.nextQuota != null) {
@@ -4024,8 +4292,13 @@ ${simCache}
         const y2 = 326 + i * 20;
         T(80, y2, room.name, { fontSize: "13px" });
         const w = room.kind === "prod" ? Math.round(260 * room.output / maxOut) : 0;
-        this.add.rectangle(180, y2 + 3, Math.max(2, w), 12, room.eff == null ? 9076848 : room.eff >= 1.1 ? 3104042 : room.eff >= 0.9 ? 11569692 : 9054746).setOrigin(0);
-        T(450, y2, room.kind === "prod" ? `${room.output}` : `\u0441\u0435\u0440\u0432\u0438\u0441 ${room.filled}/${room.seats}`, { fontSize: "12px", color: dim });
+        if (room.kind === "prod") this.add.rectangle(180, y2 + 3, Math.max(2, w), 12, room.eff == null ? 9076848 : room.eff >= 1.1 ? 3104042 : room.eff >= 0.9 ? 11569692 : 9054746).setOrigin(0);
+        if (room.kind === "prod") T(450, y2, `${room.output}`, { fontSize: "12px", color: dim });
+        else {
+          const pct = Math.round(100 * (room.strength || 0));
+          this.add.rectangle(180, y2 + 3, Math.max(2, Math.round(260 * (room.strength || 0))), 12, 3955322).setOrigin(0);
+          T(450, y2, `\u0441\u0438\u043B\u0430 ${pct} % \u2192 ${(P2.SERVICE_TARGETS[room.id] || []).map(roomName).join(", ")}`, { fontSize: "12px", color: dim });
+        }
       });
       let y = 184;
       const col2 = 640;
@@ -4045,8 +4318,12 @@ ${simCache}
         y += 6;
         T(col2, y, `\u2601 \u041D\u0410 \u0421\u041A\u0410\u041C\u0415\u0419\u041A\u0415 \u041C\u0410\u042E\u0422\u0421\u042F (${r.bench.length}) \u2014 \u043B\u044E\u0434\u044F\u043C \u0431\u0435\u0437 \u0434\u0435\u043B\u0430 \u043F\u043B\u043E\u0445\u043E`, { fontSize: "13px", fontStyle: "bold", color: "#2a3a5a" });
         y += 20;
-        T(col2, y, r.bench.slice(0, 6).map((b) => b.name).join(", ") + (r.bench.length > 6 ? "\u2026" : ""), { fontSize: "13px", color: "#2a3a5a", wordWrap: { width: 560 } });
+        T(col2, y, r.bench.slice(0, 6).map((b) => `${b.name}${b.anxiety ? ` (\u0442\u0440\u0435\u0432\u043E\u0433\u0430 ${b.anxiety})` : ""}`).join(", ") + (r.bench.length > 6 ? "\u2026" : ""), { fontSize: "13px", color: "#2a3a5a", wordWrap: { width: 560 } });
         y += 34;
+        if (r.anxious?.length) {
+          T(col2, y, `\u0422\u0440\u0435\u0432\u043E\u0433\u0430 \u0441\u0432\u0435\u0440\u0445 \u043C\u0435\u0440\u044B \u0443 ${r.anxious.length} \u2014 \u043C\u043E\u0440\u0430\u043B\u044C ${r.anxietyMorale}`, { fontSize: "13px", fontStyle: "bold", color: red });
+          y += 22;
+        }
       }
       if (r.stuporNext) {
         T(col2, y, "\u0412 \u0446\u0435\u0445\u0435 \u0441\u0442\u0443\u043F\u043E\u0440: \u043B\u044E\u0434\u0435\u0439 \u0443\u0431\u0440\u0430\u043B\u0438 \u0441\u043B\u0438\u0448\u043A\u043E\u043C \u043C\u043D\u043E\u0433\u043E \u0437\u0430 \u0440\u0430\u0437.", { fontSize: "13px", color: red });
@@ -4060,8 +4337,10 @@ ${simCache}
         ny += 30;
       });
       T(80, 520, r.directive, { fontSize: "14px", fontStyle: "italic", wordWrap: { width: 520 } });
-      let label = `\u041D\u0410\u0427\u0410\u0422\u042C \u0414\u0415\u041D\u042C ${r.day + 1} \u2192`;
-      if (r.ending && !this.peek) {
+      let label = r.ending?.checks?.finale ? "\u0414\u0410\u041B\u0415\u0415 \u2192" : `\u041D\u0410\u0427\u0410\u0422\u042C \u0414\u0415\u041D\u042C ${r.day + 1} \u2192`;
+      const finale = r.ending?.checks?.finale;
+      if (finale && !this.peek) clearSave();
+      if (r.ending && !finale && !this.peek) {
         this.add.rectangle(640, 360, 1180, 680, 920586, 0.82);
         T(640, 250, r.ending.title, { fontFamily: THEME.fontStamp, fontSize: "56px", fontStyle: "bold", color: "#e0b020" }).setOrigin(0.5);
         T(640, 330, r.ending.text, { fontSize: "20px", color: "#e6d7b0", wordWrap: { width: 820 }, align: "center" }).setOrigin(0.5, 0);
@@ -4077,6 +4356,10 @@ ${simCache}
           this.scene.stop();
           return;
         }
+        if (finale) {
+          this.scene.start("Desk", { state: s, finale: true });
+          return;
+        }
         if (r.ending) {
           this.scene.start("Menu");
           return;
@@ -4088,8 +4371,10 @@ ${simCache}
       btn.once("pointerdown", go);
       this.input.keyboard.once("keydown-ENTER", go);
       attachFullscreenButton(this);
-      const t = tip("report");
-      if (t && !this.peek) T(640, 640, t, { fontSize: "13px", fontStyle: "italic", color: dim }).setOrigin(0.5);
+      if (!this.peek) {
+        hint(this, "report", { x: 640, y: 560 });
+        if (r.rooms.some((x) => x.kind === "service")) hint(this, "service", { x: 640, y: 560 });
+      }
     }
   };
 

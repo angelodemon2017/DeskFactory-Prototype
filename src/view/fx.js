@@ -6,15 +6,15 @@
 export const fx = {
   // Посетитель подходит к окошку. Пока один кадр — покачивание («шаги») по Y.
   // TODO(animation): заменить bob на спрайт походки, когда появятся кадры.
-  visitorArrive(scene, character, toX, done) {
+  visitorArrive(scene, character, toX, done, { speed = 1 } = {}) {
     character.stopIdleBob?.();
     const baseY = character.y;
     const walk = scene.tweens.add({
-      targets: character, x: toX, duration: 900, ease: 'Sine.easeOut',
+      targets: character, x: toX, duration: 900 / speed, ease: 'Sine.easeOut',
       onComplete: () => { character.y = baseY; character.startIdleBob?.(); done?.(); },
     });
     scene.tweens.add({
-      targets: character, y: baseY - 10, duration: 160, yoyo: true, repeat: 5, ease: 'Sine.inOut',
+      targets: character, y: baseY - 10, duration: 160 / speed, yoyo: true, repeat: 5, ease: 'Sine.inOut',
     });
     return walk;
   },
