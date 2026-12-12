@@ -6,7 +6,7 @@ import { newStateP2, endDayP2, nextDayP2 } from '../src/game/day2.js';
 import { makeQueueP2 } from '../src/game/queue2.js';
 import { decide, violations, showType } from '../src/game/inspection.js';
 import { queueLength, planFor, planOf, rulesFor } from '../src/game/progression.js';
-import { computeShift, workerFormula, expectedByRoom, place, bench, splitName } from '../src/game/rooms/index.js';
+import { computeShift, workerFormula, expectedByRoom, place, bench, splitName, aurasFor } from '../src/game/rooms/index.js';
 import { rowsFor } from '../src/view/docTypes.js';
 import { PROF_LINES } from '../src/game/phrases.js';
 import { makeRng } from '../src/game/rng.js';
@@ -51,10 +51,10 @@ const robotVisitor = (s) => { const r = makeRng(1); const b = baseRobot(r, s.day
   assert.ok([...seenProf].every((p) => PROFESSIONS.includes(p))); ok(`профессии 1:1 с комнатами: ${ROOMS.map((r) => `${r.name}=${r.prof}`).join(', ')}`); }
 // 8. разряд и профессия у работника
 { const s = fresh(); s.day = 5; for (const q of makeQueueP2(s)) decide(s, q, 'approve'); for (const w of s.roster) { assert.ok(w.prof, 'prof ' + w.type); assert.ok(w.grade != null, 'grade ' + w.type); } ok('у всех нанятых есть prof и grade (карточка, место, подсказка при перетаскивании)'); }
-// 9. 100 % / 50 %
+// 9. 200 % / 100 %
 { const s = fresh(); const w = s.roster.find((x) => s.floor.rooms.line.slots.includes(x.id)); const f1 = workerFormula(s, w, 'line', { roll: false });
-  w.prof = 'Маляр'; const f2 = workerFormula(s, w, 'line', { roll: false }); assert.equal(f1.prof, 1); assert.equal(f2.prof, 0.5); assert.ok(Math.abs(f2.gross / f1.gross - 0.5) < 1e-9);
-  const e = expectedByRoom(s); const sh = computeShift(s, { roll: false }); assert.equal(e.total, sh.output); ok('профессия = комната ×1.0, иначе ×0.5; прогноз комнат = та же формула, что в конце смены'); }
+  w.prof = 'Маляр'; const f2 = workerFormula(s, w, 'line', { roll: false }); assert.equal(P2.PROF_MATCH, 2); assert.equal(P2.PROF_MISMATCH, 1); assert.equal(f1.prof, 2); assert.equal(f2.prof, 1); assert.ok(Math.abs(f1.gross / f2.gross - 2) < 1e-9);
+  const e = expectedByRoom(s); const sh = computeShift(s, { roll: false }); assert.equal(e.total, sh.output); ok('профессия = комната ×2.0, иначе ×1.0; прогноз комнат = та же формула, что в конце смены'); }
 // 10. фразы по профессии
 { assert.equal(Object.keys(PROF_LINES).length, ROOMS.length); let hit = 0, tot = 0; const all = new Set(Object.values(PROF_LINES).flatMap((p) => [...p.human, ...p.machine, ...p.request]).flatMap((l) => [l, l.toUpperCase()]));
   for (let seed = 1; seed <= 30; seed++) { const st = fresh(seed); st.day = 4; for (const q of makeQueueP2(st)) { tot++; if (all.has(q.line)) hit++; } }
@@ -72,4 +72,9 @@ const robotVisitor = (s) => { const r = makeRng(1); const b = baseRobot(r, s.day
 // 16. порог бунта ×2
 { assert.equal(P2.RIOT_DROP_PER_DAY, 20); const s = fresh(); s.moraleDayStart = 70; s.morale = 51; s.moraleBeforePassive = 51; s.quota = 1;
   const { endingChecks } = await import('../src/game/rooms/finale.js'); assert.equal(endingChecks(s).riot, false); s.moraleBeforePassive = 50; assert.equal(endingChecks(s).riot, true); ok('бунт: падение 19 — нет, 20 — да (было ≥10)'); }
+// 9b. сервисные комнаты: тот же множитель 2.0 / 1.0 (сила ауры)
+{ const s = fresh(); const rep = s.floor.rooms.repair; rep.owned = true; rep.seats = 2; rep.slots = [null, null];
+  const w = s.roster[0]; place(s, w.id, 'repair', 0); w.prof = 'Наладчик'; const a1 = aurasFor(s, 'repair').repair;
+  w.prof = 'Маляр'; const a2 = aurasFor(s, 'repair').repair;
+  assert.ok(Math.abs(a1 / a2 - 2) < 1e-9, `аура ${a1} / ${a2}`); ok(`сервисная комната: своя профессия ×2 (${a1.toFixed(2)} против ${a2.toFixed(2)})`); }
 console.log(`\nВсе ${n} проверок пройдены.`);

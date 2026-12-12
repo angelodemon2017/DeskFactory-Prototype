@@ -1035,10 +1035,10 @@
     AUTO_PLACE_HIRES: false,
     // нанятые идут в общий список (скамейку), ставит игрок
     // ---------- профессии (правка Вадима) ----------
-    PROF_MATCH: 1,
-    // профессия = комната: навык работает на 100 %
-    PROF_MISMATCH: 0.5,
-    // иначе — на 50 % (и в выпуске, и в силе ауры сервисных комнат)
+    PROF_MATCH: 2,
+    // профессия = комната: навык работает на 200 % (pt248u: было 1.0)
+    PROF_MISMATCH: 1,
+    // иначе — на 100 % (и в выпуске, и в силе ауры сервисных комнат; pt248u: было 0.5)
     ROBOT_REJECT_PENALTY: false,
     // правка Вадима: отказ роботу (даже с верными документами) — без штрафа/упущенной выгоды
     // ---------- экономика ----------
@@ -3264,7 +3264,7 @@
     out.push(`\u0414\u0415\u041D\u042C ${s.day}  \u043F\u043B\u0430\u043D ${planOf(s)} (\u0441\u0442\u0443\u043F\u0435\u043D\u044C ${s.planLevel ?? s.day}, \u0440\u0430\u0441\u0442\u0451\u0442 \u0442\u043E\u043B\u044C\u043A\u043E \u043F\u0440\u0438 \u0432\u044B\u043F\u043E\u043B\u043D\u0435\u043D\u0438\u0438; \u043F\u043E\u0442\u043E\u043B\u043E\u043A ${P2.PLAN_CAP})  \u0434\u0435\u043D\u044C\u0433\u0438 ${s.money}  \u043C\u043E\u0440\u0430\u043B\u044C ${s.morale} (\u0443\u0442\u0440\u043E\u043C ${s.moraleDayStart})`);
     out.push(`\u043F\u0440\u043E\u0433\u043D\u043E\u0437 \u0431\u0435\u0437 \u0431\u0440\u043E\u0441\u043A\u0430 \xB1${P2.SPREAD * 100}%: ${sh.output}`);
     out.push("");
-    out.push("\u0432\u044B\u043F\u0443\u0441\u043A = \u0431\u0430\u0437\u0430 \xD7 \u043C\u043E\u0440\u0430\u043B\u044C \xD7 \u0443\u0441\u0442\u0430\u043B\u043E\u0441\u0442\u044C \xD7 \u0441\u0442\u0443\u043F\u043E\u0440 \xD7 \u043A\u043E\u043C\u043D\u0430\u0442\u0430 \xD7 \u043F\u0440\u043E\u0444\u0435\u0441\u0441\u0438\u044F(1 / 0.5) \xD7 (1+\u0441\u043E\u0441\u0435\u0434\u0438) \xD7 \u0434\u043E\u043A\u0443\u043C\u0435\u043D\u0442 \xD7 \u0431\u0440\u043E\u0441\u043E\u043A, \u0437\u0430\u0442\u0435\u043C \u2212\u0431\u0440\u0430\u043A%");
+    out.push("\u0432\u044B\u043F\u0443\u0441\u043A = \u0431\u0430\u0437\u0430 \xD7 \u043C\u043E\u0440\u0430\u043B\u044C \xD7 \u0443\u0441\u0442\u0430\u043B\u043E\u0441\u0442\u044C \xD7 \u0441\u0442\u0443\u043F\u043E\u0440 \xD7 \u043A\u043E\u043C\u043D\u0430\u0442\u0430 \xD7 \u043F\u0440\u043E\u0444\u0435\u0441\u0441\u0438\u044F(2 / 1) \xD7 (1+\u0441\u043E\u0441\u0435\u0434\u0438) \xD7 \u0434\u043E\u043A\u0443\u043C\u0435\u043D\u0442 \xD7 \u0431\u0440\u043E\u0441\u043E\u043A, \u0437\u0430\u0442\u0435\u043C \u2212\u0431\u0440\u0430\u043A%");
     for (const room of ROOMS) {
       const ws = sh.workers.filter((w) => w.roomId === room.id);
       if (!ws.length) continue;
@@ -3835,7 +3835,7 @@ ${simCache}
       c.add(this.add.text(SEAT.w / 2, 47, w.injured ? "\u0442\u0440\u0430\u0432\u043C\u0430" : w.broken ? "\u043F\u043E\u043B\u043E\u043C\u043A\u0430" : first2, { fontFamily: THEME.fontHud, fontSize: "9px", color: THEME.hudText }).setOrigin(0.5, 0));
       const at = this.seatRoomOf(w.id);
       const match = at && profMatches(w, at);
-      c.add(this.add.text(SEAT.w / 2, SEAT.h - 1, `${profShort(w.prof)}\xB7${w.grade ?? "\u2014"}${match ? "" : " \xBD"}`, { fontFamily: THEME.fontHud, fontSize: "9px", fontStyle: "bold", color: match ? "#9ecb7a" : "#ffb060" }).setOrigin(0.5, 1));
+      c.add(this.add.text(SEAT.w / 2, SEAT.h - 1, `${profShort(w.prof)}\xB7${w.grade ?? "\u2014"}${match ? " \xD72" : ""}`, { fontFamily: THEME.fontHud, fontSize: "9px", fontStyle: "bold", color: match ? "#9ecb7a" : "#d8d0c0" }).setOrigin(0.5, 1));
       if (this.selected === w.id) c.add(this.add.rectangle(0, 0, SEAT.w, SEAT.h).setOrigin(0).setStrokeStyle(3, 16765286));
       c.setSize(SEAT.w, SEAT.h);
       if (!absent) this.tweens.add({ targets: c.list[0], y: 0, duration: 600 + Math.random() * 300, yoyo: true, repeat: -1, ease: "Sine.inOut" });
@@ -3855,8 +3855,8 @@ ${simCache}
       if (t?.kind === "seat") {
         const room = roomById(t.roomId);
         line += profMatches(w, t.roomId) ? `
-\u2192 ${room.name}: \u0441\u0432\u043E\u044F \u043F\u0440\u043E\u0444\u0435\u0441\u0441\u0438\u044F, \u043D\u0430\u0432\u044B\u043A 100 %` : `
-\u2192 ${room.name}: \u043D\u0435 \u0441\u0432\u043E\u044F \u043F\u0440\u043E\u0444\u0435\u0441\u0441\u0438\u044F, \u043D\u0430\u0432\u044B\u043A 50 %`;
+\u2192 ${room.name}: \u0441\u0432\u043E\u044F \u043F\u0440\u043E\u0444\u0435\u0441\u0441\u0438\u044F, \u043D\u0430\u0432\u044B\u043A 200 %` : `
+\u2192 ${room.name}: \u043D\u0435 \u0441\u0432\u043E\u044F \u043F\u0440\u043E\u0444\u0435\u0441\u0441\u0438\u044F, \u043D\u0430\u0432\u044B\u043A 100 %`;
       }
       if (!this.dragTipObj) this.dragTipObj = this.add.text(0, 0, "", { fontFamily: THEME.fontHud, fontSize: "13px", fontStyle: "bold", color: "#1d1a12", backgroundColor: "#ffe9a8", padding: { x: 6, y: 4 } }).setDepth(6500);
       this.dragTipObj.setText(line).setPosition(Math.min(x + 18, 1280 - this.dragTipObj.width - 4), Math.max(4, y - 52));
