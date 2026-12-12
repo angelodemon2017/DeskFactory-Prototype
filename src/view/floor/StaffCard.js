@@ -2,8 +2,9 @@
 // TODO(view): оформить как настоящий документ (паспорт / паспорт андроида / техпаспорт), иконки вместо текста.
 // TODO(view): «всем на скамейке плохо» (раунд 3, ответ 3) — сейчас серо-синий оттенок, значок «☁» и подпись;
 //             заменить на свою иконку/анимацию (поникшая фигурка, тучка).
+import { anxietyLimit } from '../../game/rooms/staff.js';
 import { THEME } from '../theme.js';
-import { portraitKey } from '../Portrait.js';
+import { bustKey, portraitKey } from '../Portrait.js';
 import { TYPE_LABEL } from '../../config/rooms.js';
 import { flawText, splitName } from '../../game/rooms/index.js';
 
@@ -11,6 +12,14 @@ export const CARD = { w: 148, h: 84 }; // правка Вадима: карто�
 
 // строка «профессия · разряд» — та же на карточке, на месте и при перетаскивании (правка Вадима)
 export const gradeText = (w) => (w.grade != null ? `разряд ${w.grade}` : 'разряд —');
+
+export function bustFor(scene, look, w = 48, h = 48) {
+  const manifest = scene.registry.get('manifest');
+  const def = look?.sprite && manifest.characters?.[look.sprite];
+  const key = def?.key || (look?.sprite ? `char_${look.sprite}` : null);
+  if (key && scene.textures.exists(key)) return bustKey(scene, key, def?.headRect, w, h);
+  return null;
+}
 
 export function portraitFor(scene, look, size = 48) {
   const manifest = scene.registry.get('manifest');
@@ -29,11 +38,15 @@ export function statusLine(w) {
   return parts.join(' · ');
 }
 
+// Фон карточки по типу (pt249u): человек — бумага, андроид — бледная бирюза, робот — ржавый металл.
+// TODO(view): текстуры фона карточек.
+export const CARD_BG = { human: 0xe4d2ae, android: 0xb9d9d0, robot: 0xd9a77a };
+
 // Карточка-контейнер. onBench — человек без места: ему плохо, это должно быть видно.
 export function makeStaffCard(scene, x, y, w, { onBench = false, selected = false } = {}) {
   const c = scene.add.container(x, y);
   const gloomy = onBench && w.type === 'human';
-  const bg = scene.add.rectangle(0, 0, CARD.w, CARD.h, gloomy ? 0x8f97a3 : 0xe4d2ae).setOrigin(0).setStrokeStyle(selected ? 3 : 2, selected ? 0xffd166 : 0x4a3a28);
+  const bg = scene.add.rectangle(0, 0, CARD.w, CARD.h, gloomy ? 0x8f97a3 : (CARD_BG[w.type] ?? CARD_BG.human)).setOrigin(0).setStrokeStyle(selected ? 3 : 2, selected ? 0xffd166 : 0x4a3a28);
   c.add(bg);
   const pk = portraitFor(scene, w.look, 50);
   if (pk) {
@@ -56,6 +69,12 @@ export function makeStaffCard(scene, x, y, w, { onBench = false, selected = fals
   if (gloomy) {
     c.add(scene.add.text(CARD.w - 4, 3, '☁', { fontSize: '16px', color: '#2a3a5a' }).setOrigin(1, 0));
     c.add(scene.add.text(CARD.w - 4, 67, 'мается', { fontFamily: THEME.fontHud, fontSize: '9px', color: '#1a2a4a' }).setOrigin(1, 0));
+  }
+  // очки тревоги (pt249u): красным — если сегодня вечером этот человек уронит мораль на 1
+  if (w.type === 'human' && (onBench || w.anxiety)) {
+    const drops = onBench && !w.injured && (w.anxiety || 0) + 1 > anxietyLimit(w);
+    c.add(scene.add.text(CARD.w - 4, 22, `тревога ${w.anxiety || 0}/${anxietyLimit(w)}${drops ? ' → −1' : ''}`,
+      { fontFamily: THEME.fontHud, fontSize: '9px', fontStyle: 'bold', color: drops ? '#ffffff' : '#1a2a4a', backgroundColor: drops ? '#a02a1a' : undefined, padding: { x: 2, y: 0 } }).setOrigin(1, 0));
   }
   c.setSize(CARD.w, CARD.h);
   c.staff = w;

@@ -22,7 +22,7 @@ export function drawRoomTile(scene, room, fr, tone, info) {
   g.push(scene.add.rectangle(o.x, o.y, TILE.w, TILE.h, color).setOrigin(0).setStrokeStyle(2, 0x8a7a58));
   g.push(scene.add.text(o.x + 8, o.y + 6, room.name.toUpperCase(), { fontFamily: THEME.fontHud, fontSize: '16px', fontStyle: 'bold', color: THEME.hudText }));
   g.push(scene.add.text(o.x + TILE.w - 8, o.y + 8, room.kind === 'service' ? 'сервис' : '', { fontFamily: THEME.fontHud, fontSize: '11px', color: THEME.hudMuted }).setOrigin(1, 0));
-  // профессия этой комнаты (правка Вадима: профессия = комната → 200 %, иначе 100 %)
+  // профессия этой комнаты (правка Вадима: профессия = комната → 150 %, иначе 75 % (pt249u))
   g.push(scene.add.text(o.x + 8, o.y + 26, `профессия: ${room.prof}`, { fontFamily: THEME.fontHud, fontSize: '11px', color: THEME.hudMuted }));
   if (!fr.owned) {
     g.push(scene.add.text(o.x + TILE.w / 2, o.y + 96, `купить · ${info.price} $`, { fontFamily: THEME.fontHud, fontSize: '18px', fontStyle: 'bold', color: '#ffd166', backgroundColor: '#3a2a1a', padding: { x: 10, y: 6 } })

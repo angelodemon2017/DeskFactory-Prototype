@@ -55,3 +55,23 @@ export function portraitKey(scene, spriteKey, headRect, size = PHOTO) {
   tex.refresh();
   return key;
 }
+
+// Погрудный («по пояс») кадр для рабочего места (pt249u): голова вверху, ниже плечи и торс.
+// Прямоугольник w×h, высота кропа ≈ 2.4 высоты головы. TODO(view): фигурка за станком.
+export function bustKey(scene, spriteKey, headRect, w = 48, h = 48) {
+  const r = resolveHeadRect(scene, spriteKey, headRect);
+  const key = `bust_${spriteKey}_${r.x}_${r.y}_${r.w}_${r.h}_${w}x${h}`;
+  if (scene.textures.exists(key)) return key;
+  const img = scene.textures.get(spriteKey).getSourceImage();
+  const ch = Math.round(r.h * 2.4), cw = Math.round(ch * w / h);
+  let cx = Math.round(r.x + r.w / 2 - cw / 2);
+  const cy = Math.max(0, r.y - Math.round(r.h * 0.08));
+  if (img && img.width) cx = Math.max(0, Math.min(img.width - cw, cx));
+  const tex = scene.textures.createCanvas(key, w, h);
+  const ctx = tex.getContext();
+  ctx.fillStyle = '#4a463e'; ctx.fillRect(0, 0, w, h);
+  if (img && img.width) ctx.drawImage(img, cx, cy, cw, ch, 0, 0, w, h);
+  ctx.strokeStyle = '#3d3a32'; ctx.lineWidth = 2; ctx.strokeRect(1, 1, w - 2, h - 2);
+  tex.refresh();
+  return key;
+}
