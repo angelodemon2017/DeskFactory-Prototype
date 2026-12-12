@@ -60,7 +60,7 @@ export class Hud {
     // правка Вадима: текущее значение морали и изменение за день
     this.moraleVal = scene.add.text(532, 28, '', { ...FONT, fontSize: '13px', color: '#fff' }).setOrigin(0.5).setDepth(D + 2).setShadow(1, 1, '#000', 2, true, true);
     this.moraleDelta = scene.add.text(597, 28, '', { ...FONT, fontSize: '13px' }).setOrigin(0, 0.5).setDepth(D + 2);
-    this.warn = scene.add.text(640, 66, '', { fontFamily: THEME.fontHud, fontSize: '14px', fontStyle: 'bold', color: '#fff', backgroundColor: '#7a1a10', padding: { x: 8, y: 4 } }).setOrigin(0.5, 0).setDepth(D + 2).setVisible(false);
+    this.warn = scene.add.text(640, 64, '', { fontFamily: THEME.fontHud, fontSize: '14px', fontStyle: 'bold', color: '#fff', backgroundColor: '#7a1a10', padding: { x: 8, y: 4 } }).setOrigin(0.5, 0).setDepth(D + 2).setVisible(false);
     scene.add.image(640, 28, 'icon_output').setDepth(D + 1);
     this.output = scene.add.text(664, 28, '', FONT).setOrigin(0, 0.5).setDepth(D + 1);
     this.staff = scene.add.text(800, 28, '', { ...FONT, fontSize: '14px', color: THEME.hudMuted }).setOrigin(0, 0.5).setDepth(D + 1);

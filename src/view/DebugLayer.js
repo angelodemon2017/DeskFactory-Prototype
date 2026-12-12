@@ -9,6 +9,8 @@ import { STRATEGIES, summarize } from '../game/sim.js';
 import { ROOMS, TYPE_LABEL } from '../config/rooms.js';
 import { P2 } from '../config/part2.js';
 import { violations } from '../game/inspection.js';
+import { eveningMoney, idleOnBench } from '../game/day2.js';
+import { ECON } from '../game/economy.js';
 
 let ui = null;
 let getState = () => null;
@@ -62,6 +64,24 @@ function formulaText() {
       if (w.absent) { out.push(`   ${w.name} (${TYPE_LABEL[w.type]}): ${w.why}, 0`); continue; }
       out.push(`   ${w.name} (${TYPE_LABEL[w.type]}): ${w.base} × ${f2(w.morale)} × ${f2(w.fatigue)} × ${f2(w.stupor)} × ${f2(w.room)} × проф ${f2(w.prof)} × ${f2(1 + w.neighbors)} × ${f2(w.doc)} = ${f2(w.gross)}  −${f2(w.defect)}% = ${f2(w.net)}`);
     }
+  }
+  // pt251u: из чего строятся ожидаемые доход и расход за день (та же функция eveningMoney, что и в конце смены)
+  {
+    const streak = sh.output >= planOf(s) ? 0 : (s.missStreak || 0) + 1;
+    const em = eveningMoney(s, sh.output, streak);
+    const t = s.today || { fines: 0, bonus: 0, mistakes: 0, correct: 0 };
+    const idle = idleOnBench(s).length;
+    const inc = em.revenue + em.bonusNoMistakes + em.bonusNoIdle;
+    const exp = em.upkeep + em.quotaFine;
+    out.push('');
+    out.push('ВЕЧЕРНИЙ РАСЧЁТ (ожидание на конец смены, без броска)');
+    out.push(`  доход:  выручка ${sh.output} ед. × ${P2.REVENUE_PER_UNIT} = +${em.revenue}`);
+    out.push(`          премия «день без ошибок» ${em.noMistakes ? '+' + em.bonusNoMistakes : '0'}  (ошибок за столом ${t.mistakes}, верных решений ${t.correct}; нужно 0 ошибок и ≥1 решение → +${P2.BONUS_NO_MISTAKES})`);
+    out.push(`          премия «никто без дела» ${em.noIdle ? '+' + em.bonusNoIdle : '0'}  (бездельников на скамейке ${idle}, травмированные/сломанные не в счёт; нужен ≥1 на месте → +${P2.BONUS_NO_IDLE})`);
+    out.push(`  расход: содержание ${s.humans}×${ECON.upkeepHuman} + ${s.androids}×${ECON.upkeepAndroid} + ${s.robots}×${ECON.upkeepRobot} = −${em.upkeep}`);
+    out.push(`          штраф за план ${em.quotaMet ? '0 (план выполнен)' : '−' + em.quotaFine + ' (не выполнен, подряд ' + streak + ')'};  ремонт поломок — по броску (в прогноз не входит, ${P2.REPAIR_COST} $ за поломку)`);
+    out.push(`  итог вечера: +${inc} − ${exp} = ${inc - exp >= 0 ? '+' : ''}${inc - exp} $`);
+    out.push(`  уже за столом сегодня: премии +${t.bonus}, штрафы −${t.fines}; сейчас касса ${s.money} (с утра ${s.moneyDayStart ?? s.money})`);
   }
   const benchH = bench(s).filter((w) => w.type === 'human' && !w.injured).length;
   out.push('');

@@ -10,7 +10,7 @@ import { computeShift, workerFormula, expectedByRoom, place, bench, splitName, a
 import { rowsFor } from '../src/view/docTypes.js';
 import { PROF_LINES, PROCRASTINATOR_LINES } from '../src/game/phrases.js';
 import { makeRng } from '../src/game/rng.js';
-import { baseRobot, baseHuman } from '../src/game/visitors.js';
+import { baseRobot, baseHuman, baseAndroid } from '../src/game/visitors.js';
 import { lookFor } from '../src/game/characters.js';
 
 let n = 0; const ok = (name) => { n++; console.log('OK', String(n).padStart(2), name); };
@@ -43,7 +43,7 @@ const robotVisitor = (s) => { const r = makeRng(1); const b = baseRobot(r, s.day
   const v = { kind: 'human', look: lookFor(r, 'robot'), trueLook: b.look, disguisedAs: 'robot', docs: b.docs, line: '' };
   (await import('../src/game/progression.js')).docNumRule(s.seed).fix(v, r);
   assert.ok(violations({ ...v, disguisedAs: undefined }, 4, true, s.seed).length === 0, 'документы идеальны');
-  assert.ok(violations(v, 4, true, s.seed).some((x) => x.includes('на вид')));
+  assert.ok(violations(v, 4, true, s.seed).some((x) => /^Кажется, это был .+, который косил под /.test(x)));
   const m0 = s.money; const o = decide(s, v, 'approve'); assert.ok(o.mistake && o.fine === 75);
   const s2 = fresh(); s2.day = 4; const m1 = s2.money; const o2 = decide(s2, v, 'reject'); assert.ok(!o2.mistake && s2.money > m1);
   let cnt = 0; for (let seed = 1; seed <= 40; seed++) { const st = fresh(seed); st.day = 6; for (const q of makeQueueP2(st)) if (q.disguisedAs && violations(q, 6, true, seed).length) cnt++; }
@@ -113,4 +113,39 @@ const robotVisitor = (s) => { const r = makeRng(1); const b = baseRobot(r, s.day
   const ec = (o) => endingChecks(s, { output: o }); assert.equal(ec(P2.PLAN_CAP + 1).finale, true); assert.equal(ec(P2.PLAN_CAP).finale, false);
   place(s, s.roster[0].id, 'line', 0); assert.equal(ec(P2.PLAN_CAP + 1).finale, false); ok(`PLAN_CAP = ${P2.PLAN_CAP} (36 мест андроидами своей профессии × 1.5); финал: выпуск > PLAN_CAP и 0 людей на местах`); }
 { const t = await import('../src/game/tutorial.js'); globalThis.localStorage = undefined; const a = t.tip('fire'); const b = t.tip('fire'); assert.ok(!b); ok('подсказка не повторяется (память + localStorage) — после проигрыша тоже'); }
+// ---- pt251u (пакет 8) ----
+{ const s = fresh(); s.day = 3; const mk = (kind) => { const r = makeRng(2); const b = kind === 'android' ? baseAndroid(r, 3) : baseHuman(r, 3, 'human'); return { kind, look: b.look, docs: b.docs, line: '' }; };
+  const a = mk('android'); a.docs.serial.until = 9999; const { violations: V } = await import('../src/game/inspection.js');
+  // подгоняем валидность: если вдруг нарушены правила — просто проверяем ветку через пустой список нарушений
+  const real = V(a, 3, true, s.seed); if (real.length === 0) { const m0 = s.money; const o = decide(s, a, 'reject'); assert.equal(s.money, m0); assert.equal(o.mistake, false); assert.equal(o.fine, 0); assert.match(o.text, /Андроиду отказано/); }
+  else { const b = baseAndroid(makeRng(7), 3); let found = null; for (let i = 1; i < 200 && !found; i++) { const bb = baseAndroid(makeRng(i), 3); const v = { kind: 'android', look: bb.look, docs: bb.docs, line: '' }; if (!V(v, 3, true, s.seed).length) found = v; } assert.ok(found, 'есть идеальный андроид'); const m0 = s.money; const o = decide(s, found, 'reject'); assert.equal(s.money, m0); assert.equal(o.mistake, false); assert.equal(o.fine, 0); assert.match(o.text, /Андроиду отказано/); }
+  ok('отказ андроиду с идеальными документами: без штрафа, без ошибки, деньги не изменились'); }
+{ const s = fresh(); s.day = 3; let v = null; for (let i = 1; i < 300 && !v; i++) { const q = makeQueueP2({ ...fresh(i), day: 3 }); v = q.find((x) => x.kind === 'request' && !violations(x, 3, true, i).length); if (v) { s.seed = i; } }
+  assert.ok(v, 'есть валидный запрос'); const m0 = s.money, mo0 = s.morale; const o = decide(s, v, 'reject'); assert.equal(s.money, m0, 'денег не тронули'); assert.equal(o.fine, 0); assert.equal(s.morale, mo0 - 5, 'мораль −5'); assert.equal(o.moraleDelta, -5);
+  ok('отказ в повышении при хороших документах: мораль −5, без денежных потерь'); }
+{ const { PROCRASTINATOR_REQUEST_LINES } = await import('../src/game/phrases.js'); const { profLine } = await import('../src/game/phrases.js'); const r = makeRng(3);
+  assert.ok(PROCRASTINATOR_REQUEST_LINES.length >= 5); for (let i = 0; i < 20; i++) assert.ok(PROCRASTINATOR_REQUEST_LINES.includes(profLine(r, 'request', 'Прокрастинатор')));
+  let hit = 0, tot = 0; for (let seed = 1; seed <= 60; seed++) { const st = fresh(seed); st.day = 5; for (const q of makeQueueP2(st)) if (q.kind === 'request' && q.docs.statement?.prof === 'Прокрастинатор') { tot++; if (PROCRASTINATOR_REQUEST_LINES.includes(q.line)) hit++; } }
+  assert.ok(tot > 0 && hit === tot, `${hit}/${tot}`); ok(`фразы просьбы о прибавке у прокрастинатора: ${hit}/${tot} из особого пула (${PROCRASTINATOR_REQUEST_LINES.length} шт.)`); }
+{ const { mismatchText } = await import('../src/game/progression.js');
+  assert.equal(mismatchText('robot', 'human'), 'Кажется, это был робот, который косил под человека'); assert.equal(mismatchText('human', 'android'), 'Кажется, это был человек, который косил под андроида'); assert.equal(mismatchText('android', 'robot'), 'Кажется, это был андроид, который косил под робота');
+  const s = fresh(); s.day = 4; const r = makeRng(3); const b = baseHuman(r, 4, 'human'); b.docs.health.until += 5; const v = { kind: 'human', look: lookFor(r, 'robot'), trueLook: b.look, disguisedAs: 'robot', docs: b.docs, line: '' }; (await import('../src/game/progression.js')).docNumRule(s.seed).fix(v, r);
+  const o = decide(s, v, 'reject'); assert.match(o.text, /Кажется, это был человек, который косил под робота/); ok('шаблон несовпадения вида и документов: человек/андроид/робот с падежами, виден в уведомлении решения'); }
+{ const { readFileSync } = await import('node:fs'); const desk = readFileSync(new URL('../src/scenes/DeskScene.js', import.meta.url), 'utf8'); const hud = readFileSync(new URL('../src/view/Hud.js', import.meta.url), 'utf8');
+  const by = Number(/this\.banner = this\.add\.text\(740, (\d+)/.exec(desk)[1]), wy = Number(/this\.warn = scene\.add\.text\(640, (\d+)/.exec(hud)[1]);
+  const warnBottom = wy + 14 + 8 + 6, bannerTop = by - (3 * 24 + 16) / 2; assert.ok(warnBottom < bannerTop, `${warnBottom} < ${bannerTop}`); ok(`долг-предупреждение (y ${wy}…${warnBottom}) и баннер решения (верх ≥ ${bannerTop}, центр ${by}) не пересекаются`); }
+{ const { eveningMoney } = await import('../src/game/day2.js'); assert.equal(P2.BONUS_NO_MISTAKES, 100); assert.equal(P2.BONUS_NO_IDLE, 50);
+  const s = fresh(); s.today = { fines: 0, bonus: 0, mistakes: 0, correct: 3 }; const e1 = eveningMoney(s, 40, 0); assert.equal(e1.bonusNoMistakes, 100);
+  s.today.mistakes = 1; assert.equal(eveningMoney(s, 40, 0).bonusNoMistakes, 0); s.today = { fines: 0, bonus: 0, mistakes: 0, correct: 0 }; assert.equal(eveningMoney(s, 40, 0).bonusNoMistakes, 0, 'без решений премии нет');
+  const t = fresh(); t.today = { fines: 0, bonus: 0, mistakes: 0, correct: 2 }; const m0 = t.money; const rep = endDayP2(t);
+  assert.equal(rep.bonusNoMistakes, 100); assert.equal(t.money, m0 + rep.revenue - rep.upkeep - rep.quotaFine - rep.repairs + rep.bonusNoMistakes + rep.bonusNoIdle); ok(`премия «день без ошибок» +100: в деньгах дня, в отчёте (bonusNoMistakes) и в формуле debug (eveningMoney)`); }
+{ const { idleOnBench } = await import('../src/game/day2.js'); const { eveningMoney } = await import('../src/game/day2.js');
+  const s = fresh(); const w = s.roster[0]; const free = s.roster.filter((x) => Object.values(s.floor.rooms).some((r) => r.slots.includes(x.id)));
+  assert.equal(eveningMoney(s, 40, 0).bonusNoIdle, 50, 'все на местах — премия'); // 6 на местах
+  const h = (await import('../src/game/rooms/index.js')).bench; for (const r of Object.values(s.floor.rooms)) r.slots = r.slots.map((x) => (x === w.id ? null : x));
+  assert.equal(idleOnBench(s).length, 1); assert.equal(eveningMoney(s, 40, 0).bonusNoIdle, 0, 'есть бездельник');
+  w.injured = 2; assert.equal(idleOnBench(s).length, 0); assert.equal(eveningMoney(s, 40, 0).bonusNoIdle, 50, 'травмированный не мешает');
+  const e = fresh(); for (const r of Object.values(e.floor.rooms)) r.slots = r.slots.map(() => null); e.roster = e.roster.slice(0, 0); assert.equal(eveningMoney(e, 0, 1).bonusNoIdle, 0, 'пустой цех — без премии');
+  ok('премия BONUS_NO_IDLE = 50: нет бездельников на скамейке (травмированные люди и сломанные машины не в счёт, нужен ≥1 на месте)'); }
+{ const { readFileSync } = await import('node:fs'); const dbg = readFileSync(new URL('../src/view/DebugLayer.js', import.meta.url), 'utf8'); assert.ok(/ВЕЧЕРНИЙ РАСЧЁТ/.test(dbg) && /eveningMoney/.test(dbg) && /BONUS_NO_MISTAKES/.test(dbg) && /BONUS_NO_IDLE/.test(dbg)); ok('DebugLayer: блок «вечерний расчёт» (выручка, премии, содержание, штраф за план) на той же eveningMoney'); }
 console.log(`\nВсе ${n} проверок пройдены.`);
