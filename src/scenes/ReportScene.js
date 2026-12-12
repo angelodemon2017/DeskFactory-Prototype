@@ -37,6 +37,7 @@ export class ReportScene extends Phaser.Scene {
       `план ${r.quota} · факт ${r.output} ${r.quotaMet ? '(выполнен)' : '(не выполнен)'}`,
       `выручка +${r.revenue} · содержание −${r.upkeep} · штраф за план −${r.quotaFine} · ремонт −${r.repairs}`,
       `приёмка: премии +${r.bonus} · штрафы −${r.fines} (ошибок ${r.mistakes})`,
+      `премии дня: без ошибок ${r.bonusNoMistakes ? '+' + r.bonusNoMistakes : '— (были ошибки)'} · без простоя ${r.bonusNoIdle ? '+' + r.bonusNoIdle : '— (есть бездельники)'}`,
       null, // деньги и мораль — отдельной строкой с цветным изменением (ниже)
       ['штат: люди ' + r.humans, showType(s, 'android') || r.androids ? `андроиды ${r.androids}` : null, showType(s, 'robot') || r.robots ? `роботы ${r.robots}` : null].filter(Boolean).join(' · '),
     ];

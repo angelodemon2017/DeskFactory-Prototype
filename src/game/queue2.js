@@ -38,7 +38,7 @@ export function makeVisitorP2(rand, day, kind, staff, seed) {
     if (staff.docs?.resume?.skill) v.docs.statement.prof = staff.docs.resume.skill;
   }
   const prof = v.docs.resume?.skill || v.docs.serial?.prof || v.docs.techsheet?.prof || v.docs.statement?.prof;
-  if (rand.chance(0.7)) v.line = profLine(rand, kind, prof) || v.line; // фразы привязаны к профессии
+  if (rand.chance(0.7) || (kind === 'request' && prof === P2.PROCRASTINATOR)) v.line = profLine(rand, kind, prof) || v.line; // фразы привязаны к профессии
   // правило номера паспорта (день 4+): у честного документа номер ему соответствует
   if (v.docs.passport && ruleWeight('docNum', day) > 0) docNumRule(seed).fix(v, rand);
   if (rand.chance(badShare(day))) {

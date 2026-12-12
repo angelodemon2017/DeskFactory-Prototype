@@ -80,10 +80,13 @@ export function ruleWeight(id, day) {
 // Правка Вадима: документы идеальны, но вид (человек/андроид/робот) не совпадает с типом в документах — тоже ошибка.
 // Такие посетители — «маскировка» (queue2.js, P2.DISGUISE_*): у них v.disguisedAs = тип, которым он выглядит.
 const TYPE_RU = { human: 'человек', android: 'андроид', robot: 'робот' };
+const TYPE_RU_ACC = { human: 'человека', android: 'андроида', robot: 'робота' }; // «под …» — винительный падеж
+// pt251u: единый шаблон уведомления о несовпадении вида и документов. Документы настоящие (kind), вид — маскировка (disguisedAs).
+export const mismatchText = (actual, pretended) => `Кажется, это был ${TYPE_RU[actual]}, который косил под ${TYPE_RU_ACC[pretended]}`;
 const TYPE_RULE = {
   id: 'typeMatch', kinds: ['human', 'android', 'robot'], noCorrupt: true,
   text: 'Вид посетителя должен совпадать с типом в документах (паспорт — человек, серийный паспорт — андроид, тех-лист — робот).',
-  check: (v) => (v.disguisedAs && v.disguisedAs !== v.kind ? `по документам ${TYPE_RU[v.kind]}, а на вид ${TYPE_RU[v.disguisedAs]}` : null),
+  check: (v) => (v.disguisedAs && v.disguisedAs !== v.kind ? mismatchText(v.kind, v.disguisedAs) : null),
   corrupt: () => {},
 };
 

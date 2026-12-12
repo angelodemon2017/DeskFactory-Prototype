@@ -68,7 +68,8 @@ export class DeskScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-A', () => this.decide('approve'));
     this.input.keyboard.on('keydown-D', () => this.decide('reject'));
 
-    this.banner = this.add.text(740, 80, '', { fontFamily: 'sans-serif', fontSize: '20px', fontStyle: 'bold', color: '#fff', align: 'center', wordWrap: { width: 700 }, padding: { x: 16, y: 8 } })
+    // pt251u: баннер решения опущен до y=150 (он до 3 строк ≈ 88 px → верх ≥ 106), а предупреждение о долге занимает y 64…92 — пересечься не могут
+    this.banner = this.add.text(740, 150, '', { fontFamily: 'sans-serif', fontSize: '20px', fontStyle: 'bold', color: '#fff', align: 'center', wordWrap: { width: 700 }, padding: { x: 16, y: 8 } })
       .setOrigin(0.5).setDepth(D.banner).setAlpha(0);
 
     this.docs = [];
