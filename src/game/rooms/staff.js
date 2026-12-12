@@ -41,6 +41,7 @@ export function newStaff(state, { type, name, look, docs, flaws = [], day }) {
     life: type === 'human' ? r.pick(LIFE_LINES) : null,
     fatigue: 0, injured: 0, broken: 0,
     lastOutput: null, hiredDay: day,
+    anxiety: 0,                              // очки тревоги (pt249u): +1 за вечер без дела на скамейке
   };
 }
 
@@ -59,13 +60,17 @@ export function startingStaff(state, n) {
   for (let i = 0; i < n; i++) {
     const b = baseHuman(rand, 1, 'human');
     b.docs.health.until += 3;
-    list.push(newStaff(state, { type: 'human', name: b.docs.passport.name, look: lookFor(rand, 'human'), docs: b.docs, day: 0 }));
+    // pt249u: стартовый штат — прокрастинаторы 1-го разряда; аватар тот же, что задал пол имени
+    b.docs.resume.skill = P2.START_PROF; b.docs.resume.grade = P2.START_GRADE;
+    list.push(newStaff(state, { type: 'human', name: b.docs.passport.name, look: b.look, docs: b.docs, day: 0 }));
   }
   return list;
 }
 
-// Правка Вадима: профессия совпала с комнатой — навык на 200 %, иначе на 100 %.
-export const profMatches = (w, roomId) => !!w?.prof && roomOfProf(w.prof) === roomId;
+// Правка Вадима: профессия совпала с комнатой — навык на 150 %, иначе на 75 % (pt249u; прокрастинатор — всегда 75 %).
+export const profMatches = (w, roomId) => !!w?.prof && w.prof !== P2.PROCRASTINATOR && roomOfProf(w.prof) === roomId;
+export const isProcrastinator = (w) => w?.prof === P2.PROCRASTINATOR;
+export const anxietyLimit = (w) => (isProcrastinator(w) ? P2.ANXIETY_LIMIT_PROCRASTINATOR : P2.ANXIETY_LIMIT);
 export const profFactor = (w, roomId) => (profMatches(w, roomId) ? P2.PROF_MATCH : P2.PROF_MISMATCH);
 // Имя и фамилия — два поля (правка Вадима). Внутри имя хранится одной строкой «Имя Фамилия».
 export function splitName(name = '') {

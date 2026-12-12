@@ -7,7 +7,7 @@ import { autoArrange, bench, fire, buySeat, buyRoom, placedStaff, toBench } from
 import { makeRng } from './rng.js';
 import { P2 } from '../config/part2.js';
 
-const truth = (s, v) => violations(v, s.day, true).length === 0;
+const truth = (s, v) => violations(v, s.day, true, s.seed).length === 0;
 const honest = (s, v) => (truth(s, v) ? 'approve' : 'reject');
 
 function buySeats(s, reserve, force = false) {
