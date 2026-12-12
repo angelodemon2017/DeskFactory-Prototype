@@ -64,7 +64,7 @@ export function startingStaff(state, n) {
   return list;
 }
 
-// Правка Вадима: профессия совпала с комнатой — навык на 100 %, иначе на 50 %.
+// Правка Вадима: профессия совпала с комнатой — навык на 200 %, иначе на 100 %.
 export const profMatches = (w, roomId) => !!w?.prof && roomOfProf(w.prof) === roomId;
 export const profFactor = (w, roomId) => (profMatches(w, roomId) ? P2.PROF_MATCH : P2.PROF_MISMATCH);
 // Имя и фамилия — два поля (правка Вадима). Внутри имя хранится одной строкой «Имя Фамилия».

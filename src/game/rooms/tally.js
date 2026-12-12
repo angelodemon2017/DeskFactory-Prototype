@@ -54,7 +54,7 @@ export function workerFormula(state, w, roomId, { roll }) {
   f.fatigue = w.type === 'human' ? 1 - P2.FATIGUE_OUTPUT * (w.fatigue || 0) : 1;
   f.stupor = w.type === 'human' && state.stupor ? P2.STUPOR_OUTPUT : 1;
   f.room = room.kind === 'prod' ? ROOM_COEF[roomId][w.type] : 0;
-  f.prof = profFactor(w, roomId); // правка Вадима: профессия = комната → 100 %, иначе 50 %
+  f.prof = profFactor(w, roomId); // правка Вадима: профессия = комната → 200 %, иначе 100 %
   const nb = neighbors(state, roomId, w);
   let nbSum = 0, defAdd = 0;
   for (const n of nb) {

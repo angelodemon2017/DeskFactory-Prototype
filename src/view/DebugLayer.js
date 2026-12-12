@@ -53,7 +53,7 @@ function formulaText() {
   out.push(`ДЕНЬ ${s.day}  план ${planOf(s)} (ступень ${s.planLevel ?? s.day}, растёт только при выполнении; потолок ${P2.PLAN_CAP})  деньги ${s.money}  мораль ${s.morale} (утром ${s.moraleDayStart})`);
   out.push(`прогноз без броска ±${P2.SPREAD * 100}%: ${sh.output}`);
   out.push('');
-  out.push('выпуск = база × мораль × усталость × ступор × комната × профессия(1 / 0.5) × (1+соседи) × документ × бросок, затем −брак%');
+  out.push('выпуск = база × мораль × усталость × ступор × комната × профессия(2 / 1) × (1+соседи) × документ × бросок, затем −брак%');
   for (const room of ROOMS) {
     const ws = sh.workers.filter((w) => w.roomId === room.id);
     if (!ws.length) continue;
