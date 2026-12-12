@@ -13,9 +13,10 @@ import { profShort, roomById } from '../config/rooms.js';
 import { gradeText } from '../view/floor/StaffCard.js';
 import { moraleDeltaText, bankruptNote } from '../view/status.js';
 import { dayConfig } from '../game/progression.js';
-import { tip } from '../game/tutorial.js';
+import { hint } from '../view/Popup.js';
+import { anxietyForecast } from '../game/day2.js';
 import { drawRoomTile, seatRect, SEAT, TILE } from '../view/floor/RoomTile.js';
-import { makeStaffCard, portraitFor, CARD } from '../view/floor/StaffCard.js';
+import { makeStaffCard, portraitFor, bustFor, CARD } from '../view/floor/StaffCard.js';
 import { attachFullscreenButton } from '../view/FullscreenButton.js';
 import { attachDebugLayer, debugRefresh } from '../view/DebugLayer.js';
 
@@ -41,7 +42,7 @@ export class FloorScene extends Phaser.Scene {
     attachFullscreenButton(this);
     attachDebugLayer(this);
     this.refresh();
-    this.toast(tip('floor'));
+    hint(this, 'floor');
   }
 
   clear() { this.layer.forEach((o) => o.destroy()); this.layer = []; }
@@ -59,13 +60,15 @@ export class FloorScene extends Phaser.Scene {
       { fontFamily: THEME.fontHud, fontSize: '16px', fontStyle: 'bold', color: s.money < 0 ? '#e07a6a' : THEME.hudText }).setOrigin(0, 0.5));
     // мораль: текущее значение и изменение за сегодня (правка Вадима), зелёное > 0, иначе красное
     const mdT = this.add$(this.add.text(top.x + top.width, 29, md.text, { fontFamily: THEME.fontHud, fontSize: '16px', fontStyle: 'bold', color: md.color }).setOrigin(0, 0.5));
-    this.add$(this.add.text(mdT.x + mdT.width + 12, 29, `план ${cfg.quota} · ожидается ${exp.total}`,
+    // pt249u: прогноз падения морали от тревоги — рядом с моралью
+    const ax = anxietyForecast(s);
+    const axT = this.add$(this.add.text(mdT.x + mdT.width + (ax.count ? 8 : 0), 29, ax.count ? `(вечером ${ax.morale} от тревоги)` : '', { fontFamily: THEME.fontHud, fontSize: '13px', fontStyle: 'bold', color: '#e07a6a' }).setOrigin(0, 0.5));
+    this.add$(this.add.text(axT.x + axT.width + 12, 29, `план ${cfg.quota} · ожидается ${exp.total}`,
       { fontFamily: THEME.fontHud, fontSize: '16px', fontStyle: 'bold', color: exp.total >= cfg.quota ? '#9ecb7a' : '#e0b020' }).setOrigin(0, 0.5));
     const bn = bankruptNote(s);
     if (bn) this.add$(this.add.text(400, 646, bn, { fontFamily: THEME.fontHud, fontSize: '14px', fontStyle: 'bold', color: '#fff', backgroundColor: '#7a1a10', padding: { x: 8, y: 4 } }).setOrigin(0.5, 0));
     this.button(1190, 29, '[ К ОКНУ ]', () => this.back(), 16);
-    this.button(800, 29, 'как вчера', () => { restoreYesterday(s); this.refresh(); }, 13);
-    this.button(900, 29, 'отчёт', () => this.peekReport(), 13, !s.lastReport);
+    // pt249u: кнопки «как вчера» и «отчёт» скрыты (функции restoreYesterday/peekReport оставлены)
     if (this.queueDone) this.button(1040, 29, '[ ЗАВЕРШИТЬ СМЕНУ ]', () => this.endShift(), 15);
 
     // комнаты
@@ -75,7 +78,7 @@ export class FloorScene extends Phaser.Scene {
       const info = {
         price: roomPrice(room.id),
         onBuyRoom: () => this.act(buyRoom(s, room.id), 'buy'),
-        seatPrice: fr.owned && fr.seats < P2.SEATS_MAX ? seatPrice(s, room.id) : null,
+        seatPrice: fr.owned && fr.seats < P2.SEATS_MAX ? seatPrice(s) : null,
         onBuySeat: () => this.act(buySeat(s, room.id), 'buy'),
         expected: fr.owned ? exp.rooms[room.id] : null,
       };
@@ -110,7 +113,8 @@ export class FloorScene extends Phaser.Scene {
     this.zone(ZONES.fire, 'УВОЛИТЬ', 0x5c2a20);
     this.zone(ZONES.replace, s.day >= P2.REPLACE_FROM_DAY ? `ЗАМЕНИТЬ РОБОТОМ · ${P2.REPLACE_COST} $` : 'ЗАМЕНА — СО 2-ГО ДНЯ', 0x3a3a46);
     debugRefresh();
-    if (list.some((w) => w.type === 'human')) this.toast(tip('bench'));
+    if (list.some((w) => w.type === 'human')) hint(this, 'bench');
+    if (anxietyForecast(s).count || list.some((w) => w.anxiety)) hint(this, 'anxiety');
   }
 
   button(x, y, label, fn, size = 18, disabled = false) {
@@ -128,16 +132,17 @@ export class FloorScene extends Phaser.Scene {
   seatFigure(w, r) {
     // TODO(view): фигурка в полный рост за рабочим местом; сейчас портрет с покачиванием (ответ 63)
     const c = this.add$(this.add.container(r.x, r.y));
-    const pk = portraitFor(this, w.look, 44);
+    // pt249u: на месте — фигура по пояс, а не одна голова
+    const pk = bustFor(this, w.look, 48, 46);
     const absent = w.injured || w.broken;
-    if (pk) c.add(this.add.image(5, 2, pk).setOrigin(0).setDisplaySize(44, 44).setAlpha(absent ? 0.35 : 1));
-    else c.add(this.add.rectangle(5, 2, 44, 44, 0x55504a).setOrigin(0));
+    if (pk) c.add(this.add.image(3, 1, pk).setOrigin(0).setDisplaySize(48, 46).setAlpha(absent ? 0.35 : 1));
+    else c.add(this.add.rectangle(3, 1, 48, 46, 0x55504a).setOrigin(0));
     const first = w.type === 'human' ? splitName(w.name).first : w.name;
     c.add(this.add.text(SEAT.w / 2, 47, w.injured ? 'травма' : w.broken ? 'поломка' : first, { fontFamily: THEME.fontHud, fontSize: '9px', color: THEME.hudText }).setOrigin(0.5, 0));
-    // профессия и разряд на месте (правка Вадима); зелёный «×2» — профессия совпала (200 %), нейтральный — другая профессия (100 %)
+    // профессия и разряд на месте; зелёный «×1.5» — профессия совпала (150 %), нейтральный «75%» — другая профессия (pt249u)
     const at = this.seatRoomOf(w.id);
     const match = at && profMatches(w, at);
-    c.add(this.add.text(SEAT.w / 2, SEAT.h - 1, `${profShort(w.prof)}·${w.grade ?? '—'}${match ? ' ×2' : ''}`, { fontFamily: THEME.fontHud, fontSize: '9px', fontStyle: 'bold', color: match ? '#9ecb7a' : '#d8d0c0' }).setOrigin(0.5, 1));
+    c.add(this.add.text(SEAT.w / 2, SEAT.h - 1, `${profShort(w.prof)}·${w.grade ?? '—'}${at ? (match ? ' ×1.5' : ' 75%') : ''}`, { fontFamily: THEME.fontHud, fontSize: '9px', fontStyle: 'bold', color: match ? '#9ecb7a' : '#d8d0c0' }).setOrigin(0.5, 1));
     if (this.selected === w.id) c.add(this.add.rectangle(0, 0, SEAT.w, SEAT.h).setOrigin(0).setStrokeStyle(3, 0xffd166));
     c.setSize(SEAT.w, SEAT.h);
     if (!absent) this.tweens.add({ targets: c.list[0], y: 0, duration: 600 + Math.random() * 300, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
@@ -158,7 +163,7 @@ export class FloorScene extends Phaser.Scene {
     let line = `${w.name} · ${w.prof || 'без профессии'} · ${gradeText(w)}`;
     if (t?.kind === 'seat') {
       const room = roomById(t.roomId);
-      line += profMatches(w, t.roomId) ? `\n→ ${room.name}: своя профессия, навык 200 %` : `\n→ ${room.name}: не своя профессия, навык 100 %`;
+      line += profMatches(w, t.roomId) ? `\n→ ${room.name}: своя профессия, навык ${Math.round(P2.PROF_MATCH * 100)} %` : `\n→ ${room.name}: не своя профессия, навык ${Math.round(P2.PROF_MISMATCH * 100)} %`;
     }
     if (!this.dragTipObj) this.dragTipObj = this.add.text(0, 0, '', { fontFamily: THEME.fontHud, fontSize: '13px', fontStyle: 'bold', color: '#1d1a12', backgroundColor: '#ffe9a8', padding: { x: 6, y: 4 } }).setDepth(6500);
     this.dragTipObj.setText(line).setPosition(Math.min(x + 18, 1280 - this.dragTipObj.width - 4), Math.max(4, y - 52));
@@ -225,7 +230,7 @@ export class FloorScene extends Phaser.Scene {
     if (res && res.ok === false && res.why) this.toast(res.why);
     if (res?.moraleDelta) this.toast(`мораль ${res.moraleDelta > 0 ? '+' : '−'}${Math.abs(res.moraleDelta)}`);
     this.refresh();
-    if (tipId) this.toast(tip(tipId));
+    if (tipId) hint(this, tipId);
   }
 
   toast(text) {

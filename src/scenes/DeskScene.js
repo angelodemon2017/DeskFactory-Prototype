@@ -18,6 +18,8 @@ import { endDayP2 } from '../game/day2.js';
 import { attachDebugLayer } from '../view/DebugLayer.js';
 import { tip } from '../game/tutorial.js';
 import { markSeen } from '../game/inspection.js';
+import { popup, hint } from '../view/Popup.js';
+import { FINALE } from '../game/rooms/finale.js';
 
 // DEPTH / слоты / кнопки читаются из manifest.layout — править там, не здесь.
 const FALLBACK_DEPTH = { wall: 0, characters: 5, booth: 20, desk: 20, docs: 100, buttons: 600, bubble: 700, stamp: 950, banner: 1500, hud: 1600, overlay: 2000 };
@@ -25,9 +27,10 @@ const FALLBACK_DEPTH = { wall: 0, characters: 5, booth: 20, desk: 20, docs: 100,
 export class DeskScene extends Phaser.Scene {
   constructor() { super('Desk'); }
 
-  init(data) { this.state = data.state; }
+  init(data) { this.state = data.state; this.finale = !!data.finale; }
 
   create() {
+    if (this.finale) return this.createFinale();
     const s = this.state;
     // часть 2 (?management=1): день — плавные функции, очередь знает штат; иначе таблица части 1
     this.dayCfg = s.p2 ? dayConfig(s) : DAYS[s.day - 1];
@@ -72,7 +75,50 @@ export class DeskScene extends Phaser.Scene {
     this.setButtons(false);
     attachFullscreenButton(this);
     if (s.p2) this.setupPart2();
+    if (s.p2) this.announceRules();
     this.nextVisitor();
+  }
+
+  // pt249u: каждое новое для игрока правило — окошко «НОВОЕ ПРАВИЛО» над монитором до «ОК» (стартовые — так же)
+  announceRules() {
+    const s = this.state;
+    s.knownRules = s.knownRules || [];
+    const mon = { x: 172, w: 240, ...(this.layout.monitor || {}) };
+    const fresh = (this.dayCfg.rules || []).filter((r) => !s.knownRules.includes(r.id));
+    for (const r of fresh) {
+      s.knownRules.push(r.id);
+      popup(this, { title: 'НОВОЕ ПРАВИЛО', text: r.text, x: mon.x + mon.w / 2, y: 64, width: 280 });
+    }
+    if (s.day === 1) hint(this, 'howTo', { x: 740, y: 150 });
+  }
+
+  // pt249u: особый финал — один робот без документов на половине скорости, одно правило, одна кнопка
+  createFinale() {
+    const layout = this.registry.get('manifest').layout;
+    this.layout = layout;
+    this.DEPTH = { ...FALLBACK_DEPTH, ...(layout.depths || {}) };
+    this.slot = { x: layout.charSlotX, y: layout.charBottomY };
+    const D = this.DEPTH;
+    this.cameras.main.fadeIn(600, 0, 0, 0);
+    if (this.textures.exists('bg_wall')) this.add.image(0, 0, 'bg_wall').setOrigin(0).setDepth(D.wall);
+    if (this.textures.exists('bg_booth')) this.add.image(0, 0, 'bg_booth').setOrigin(0).setDepth(D.booth);
+    else { this.add.image(0, 0, 'bg_room').setOrigin(0).setDepth(D.wall); this.add.image(0, 380, 'desk_top').setOrigin(0).setDepth(D.desk); }
+    const cfg = { day: this.state.day, title: 'ПОСЛЕДНИЙ ДЕНЬ · ', date: '', quota: '—', memo: null, rulesText: [FINALE.rule] };
+    this.monitor = new Monitor(this, cfg, this.state, 0);
+    this.monitor.hit.disableInteractive(); // только одна кнопка во всём интерфейсе
+    this.character = new Character(this, -220, this.slot.y, { kind: 'robot', sprite: 'robot', head: 'robot_0', clothes: 'robot_0' }).setDepth(D.characters);
+    fx.visitorArrive(this, this.character, this.slot.x, () => {
+      this.say(FINALE.robotLine);
+      const btn = this.add.text(1188, 560, `[ ${FINALE.button} ]`, { fontFamily: THEME.fontHud, fontSize: '26px', fontStyle: 'bold', color: '#1d1a12', backgroundColor: '#9ecb7a', padding: { x: 14, y: 8 } })
+        .setOrigin(0.5).setDepth(D.buttons).setInteractive({ useHandCursor: true });
+      btn.once('pointerdown', () => {
+        btn.disableInteractive();
+        const black = this.add.rectangle(0, 0, 1280, 720, 0x000000).setOrigin(0).setDepth(9000).setAlpha(0);
+        const thanks = this.add.text(640, 360, FINALE.thanks, { fontFamily: THEME.fontHud, fontSize: '48px', fontStyle: 'bold', color: '#e6d7b0' }).setOrigin(0.5).setDepth(9001).setAlpha(0);
+        this.tweens.add({ targets: black, alpha: 1, duration: 4000, ease: 'Sine.easeIn',
+          onComplete: () => this.tweens.add({ targets: thanks, alpha: 1, duration: 2500 }) });
+      });
+    }, { speed: 0.5 });
   }
 
   // ---------- часть 2: кнопки «ЦЕХ» и «ЗАВЕРШИТЬ СМЕНУ», возврат из цеха ----------
@@ -143,7 +189,9 @@ export class DeskScene extends Phaser.Scene {
     this.phase = 'arriving';
     this.hud.update(this.state, this.queue.length + 1, this.total);
     this.monitor.update(this.state, this.queue.length + 1, this.total);
-    this.character = new Character(this, -220, this.slot.y, this.visitor.look).setDepth(this.DEPTH.characters);
+    // pt249u: проситель прибавки входит справа и всегда уходит направо
+    const fromRight = this.visitor.kind === 'request';
+    this.character = new Character(this, fromRight ? 1500 : -220, this.slot.y, this.visitor.look).setDepth(this.DEPTH.characters);
     fx.visitorArrive(this, this.character, this.slot.x, () => {
       this.say(this.visitor.line);
       this.dealDocs();
@@ -210,7 +258,7 @@ export class DeskScene extends Phaser.Scene {
     this.time.delayedCall(650, () => {
       mark.destroy();
       fx.docsClear(this, this.docs, () => { this.docs.forEach((d) => d.destroy()); this.docs = []; });
-      fx.visitorLeave(this, this.character, kind === 'reject' ? -1 : 1, () => {
+      fx.visitorLeave(this, this.character, v.kind === 'request' ? 1 : kind === 'reject' ? -1 : 1, () => {
         this.character.destroy();
         this.nextVisitor();
       });
@@ -232,8 +280,8 @@ export class DeskScene extends Phaser.Scene {
       // часть 2: смена закрывается кнопкой, когда игрок закончил расстановку (вся очередь — обязательна)
       this.phase = 'done';
       this.endBtn.setVisible(true);
-      const t = tip('endShift');
-      this.showBanner({ ok: true, text: t || 'Очередь пуста. Проверьте цех и завершите смену.', moneyDelta: 0, fine: 0, bonus: 0, moraleDelta: 0 });
+      hint(this, 'endShift', { x: 740, y: 360 });
+      this.showBanner({ ok: true, text: 'Очередь пуста. Проверьте цех и завершите смену.', moneyDelta: 0, fine: 0, bonus: 0, moraleDelta: 0 });
       this.hud.update(this.state, 0, this.total);
       return;
     }

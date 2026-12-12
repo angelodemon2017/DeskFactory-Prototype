@@ -10,8 +10,17 @@ import { makeRng } from './rng.js';
 import { lookFor } from './characters.js';
 import { PROFESSIONS } from '../config/rooms.js';
 
-const FIRST = ['Иван', 'Пётр', 'Олег', 'Анна', 'Мария', 'Сергей', 'Ольга', 'Павел', 'Нина', 'Игорь', 'Лена', 'Глеб'];
+// pt249u: пол согласован — мужской аватар (human_man) → мужские имя и фамилия, женский (human_woman) → женские.
+const FIRST_M = ['Иван', 'Пётр', 'Олег', 'Сергей', 'Павел', 'Игорь', 'Глеб', 'Антон'];
+const FIRST_F = ['Анна', 'Мария', 'Ольга', 'Нина', 'Лена', 'Вера', 'Ирина', 'Дарья'];
 const LAST = ['Соколов', 'Морозов', 'Орлов', 'Волков', 'Зайцев', 'Лебедев', 'Козлов', 'Белов', 'Громов', 'Фомин'];
+const femLast = (l) => `${l}а`; // Соколов → Соколова
+export function nameFor(rand, sprite) {
+  const female = sprite === 'human_woman';
+  const last = rand.pick(LAST);
+  return female ? `${rand.pick(FIRST_F)} ${femLast(last)}` : `${rand.pick(FIRST_M)} ${last}`;
+}
+export const isFemaleName = (name = '') => FIRST_F.includes(name.split(' ')[0]);
 const SKILLS = PROFESSIONS; // профессии = комнаты цеха (правка Вадима)
 const ANDROID_MODELS = ['ORION-3', 'ATLAS-5', 'NOVA-2', 'ECHO-8'];
 
@@ -38,7 +47,8 @@ const LINES = {
 const pad = (n, w) => String(n).padStart(w, '0');
 
 export function baseHuman(rand, day, kind) {
-  const name = `${rand.pick(FIRST)} ${rand.pick(LAST)}`;
+  const look = lookFor(rand, kind);
+  const name = nameFor(rand, look.sprite);
   const today = TODAY(day);
   const docs = {};
   if (kind === 'human') {
@@ -49,7 +59,7 @@ export function baseHuman(rand, day, kind) {
     docs.statement = { name, ask: 'Повышение +20%' };
     docs.timesheet = { name, absent: rand.int(0, 1) };
   }
-  return { docs, look: lookFor(rand, kind) };
+  return { docs, look };
 }
 
 export function baseAndroid(rand, day, minFw10) {
