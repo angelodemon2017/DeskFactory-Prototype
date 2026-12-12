@@ -1061,6 +1061,15 @@
     ROBOT_REJECT_PENALTY: false,
     // правка Вадима: отказ роботу (даже с верными документами) — без штрафа/упущенной выгоды
     // ---------- экономика ----------
+    // pt251u: премии конца дня и правки решений
+    BONUS_NO_MISTAKES: 100,
+    // день без единой ошибки за столом (и хотя бы одно решение принято)
+    BONUS_NO_IDLE: 50,
+    // никто не сидит без дела на скамейке (травмированные люди и сломанные машины не считаются; нужен хотя бы один работник на месте)
+    ANDROID_REJECT_PENALTY: false,
+    // отказ андроиду с идеальными документами — без штрафа и без «ошибки» (как роботу)
+    RAISE_REJECT_MORALE: -5,
+    // отказ в повышении при хороших документах: только −5 морали, без денег
     REVENUE_PER_UNIT: 4,
     // в части 1 — 3; в цехе работают только поставленные, поэтому выше
     QUOTA_FINE: 60,
@@ -1200,12 +1209,14 @@
     return clamp01((day - u + 1) / P2.RULE_RAMP_DAYS);
   }
   var TYPE_RU = { human: "\u0447\u0435\u043B\u043E\u0432\u0435\u043A", android: "\u0430\u043D\u0434\u0440\u043E\u0438\u0434", robot: "\u0440\u043E\u0431\u043E\u0442" };
+  var TYPE_RU_ACC = { human: "\u0447\u0435\u043B\u043E\u0432\u0435\u043A\u0430", android: "\u0430\u043D\u0434\u0440\u043E\u0438\u0434\u0430", robot: "\u0440\u043E\u0431\u043E\u0442\u0430" };
+  var mismatchText = (actual, pretended) => `\u041A\u0430\u0436\u0435\u0442\u0441\u044F, \u044D\u0442\u043E \u0431\u044B\u043B ${TYPE_RU[actual]}, \u043A\u043E\u0442\u043E\u0440\u044B\u0439 \u043A\u043E\u0441\u0438\u043B \u043F\u043E\u0434 ${TYPE_RU_ACC[pretended]}`;
   var TYPE_RULE = {
     id: "typeMatch",
     kinds: ["human", "android", "robot"],
     noCorrupt: true,
     text: "\u0412\u0438\u0434 \u043F\u043E\u0441\u0435\u0442\u0438\u0442\u0435\u043B\u044F \u0434\u043E\u043B\u0436\u0435\u043D \u0441\u043E\u0432\u043F\u0430\u0434\u0430\u0442\u044C \u0441 \u0442\u0438\u043F\u043E\u043C \u0432 \u0434\u043E\u043A\u0443\u043C\u0435\u043D\u0442\u0430\u0445 (\u043F\u0430\u0441\u043F\u043E\u0440\u0442 \u2014 \u0447\u0435\u043B\u043E\u0432\u0435\u043A, \u0441\u0435\u0440\u0438\u0439\u043D\u044B\u0439 \u043F\u0430\u0441\u043F\u043E\u0440\u0442 \u2014 \u0430\u043D\u0434\u0440\u043E\u0438\u0434, \u0442\u0435\u0445-\u043B\u0438\u0441\u0442 \u2014 \u0440\u043E\u0431\u043E\u0442).",
-    check: (v) => v.disguisedAs && v.disguisedAs !== v.kind ? `\u043F\u043E \u0434\u043E\u043A\u0443\u043C\u0435\u043D\u0442\u0430\u043C ${TYPE_RU[v.kind]}, \u0430 \u043D\u0430 \u0432\u0438\u0434 ${TYPE_RU[v.disguisedAs]}` : null,
+    check: (v) => v.disguisedAs && v.disguisedAs !== v.kind ? mismatchText(v.kind, v.disguisedAs) : null,
     corrupt: () => {
     }
   };
@@ -1876,11 +1887,17 @@
     } else {
       if (valid && k === "robot" && !P2.ROBOT_REJECT_PENALTY) {
         o.text = "\u0420\u043E\u0431\u043E\u0442\u0443 \u043E\u0442\u043A\u0430\u0437\u0430\u043D\u043E. \u0411\u0435\u0437 \u0448\u0442\u0440\u0430\u0444\u0430.";
+      } else if (valid && k === "android" && !P2.ANDROID_REJECT_PENALTY) {
+        o.text = "\u0410\u043D\u0434\u0440\u043E\u0438\u0434\u0443 \u043E\u0442\u043A\u0430\u0437\u0430\u043D\u043E. \u0411\u0435\u0437 \u0448\u0442\u0440\u0430\u0444\u0430.";
+      } else if (valid && k === "request") {
+        o.ok = false;
+        o.mistake = true;
+        morale = P2.RAISE_REJECT_MORALE;
+        o.text = `\u0414\u043E\u043A\u0443\u043C\u0435\u043D\u0442\u044B \u0431\u044B\u043B\u0438 \u0432 \u043F\u043E\u0440\u044F\u0434\u043A\u0435 \u2014 \u0432 \u043F\u043E\u0432\u044B\u0448\u0435\u043D\u0438\u0438 \u043E\u0442\u043A\u0430\u0437\u0430\u043D\u043E \u0437\u0440\u044F. \u041C\u043E\u0440\u0430\u043B\u044C ${P2.RAISE_REJECT_MORALE}, \u0431\u0435\u0437 \u0448\u0442\u0440\u0430\u0444\u0430.`;
       } else if (valid) {
         o.ok = false;
         o.mistake = true;
         o.moneyDelta = -ECON.lostOpportunity;
-        if (k === "request") morale = -6;
         o.text = "\u0414\u043E\u043A\u0443\u043C\u0435\u043D\u0442\u044B \u0431\u044B\u043B\u0438 \u0432 \u043F\u043E\u0440\u044F\u0434\u043A\u0435 \u2014 \u043E\u0442\u043A\u0430\u0437 \u0437\u0440\u044F. \u0423\u043F\u0443\u0449\u0435\u043D\u0430 \u0432\u044B\u0433\u043E\u0434\u0430.";
       } else {
         o.bonus = ECON.bonusCorrect;
@@ -2397,6 +2414,30 @@
     state.placedAtStart = placedStaff(state).map((w) => w.id);
     state.today = null;
   }
+  function idleOnBench(state) {
+    return bench(state).filter((w) => !(w.injured > 0) && !(w.broken > 0));
+  }
+  function eveningMoney(state, output, streak) {
+    const quota = planOf(state);
+    const quotaMet = output >= quota;
+    const t = state.today || { mistakes: 0, correct: 0 };
+    const quotaFine = quotaMet ? 0 : Math.min(P2.QUOTA_FINE_MAX, P2.QUOTA_FINE + P2.QUOTA_FINE_STEP * (Math.max(1, streak) - 1));
+    const revenue = output * P2.REVENUE_PER_UNIT;
+    const upkeep = state.humans * ECON.upkeepHuman + state.androids * ECON.upkeepAndroid + state.robots * ECON.upkeepRobot;
+    const noMistakes = t.mistakes === 0 && t.correct > 0;
+    const noIdle = idleOnBench(state).length === 0 && placedStaff(state).length > 0;
+    return {
+      quota,
+      quotaMet,
+      quotaFine,
+      revenue,
+      upkeep,
+      noMistakes,
+      noIdle,
+      bonusNoMistakes: noMistakes ? P2.BONUS_NO_MISTAKES : 0,
+      bonusNoIdle: noIdle ? P2.BONUS_NO_IDLE : 0
+    };
+  }
   function endDayP2(state) {
     const quota = planOf(state);
     const t = state.today || { fines: 0, bonus: 0, mistakes: 0, correct: 0 };
@@ -2408,9 +2449,8 @@
     const output = shift.output;
     const quotaMet = output >= quota;
     state.missStreak = quotaMet ? 0 : (state.missStreak || 0) + 1;
-    const quotaFine = quotaMet ? 0 : Math.min(P2.QUOTA_FINE_MAX, P2.QUOTA_FINE + P2.QUOTA_FINE_STEP * (state.missStreak - 1));
-    const revenue = output * P2.REVENUE_PER_UNIT;
-    const upkeep = state.humans * ECON.upkeepHuman + state.androids * ECON.upkeepAndroid + state.robots * ECON.upkeepRobot;
+    const em = eveningMoney(state, output, state.missStreak);
+    const { quotaFine, revenue, upkeep, bonusNoMistakes, bonusNoIdle } = em;
     const stuporNext = state.humansAtStart > 0 && (state.removedToday || 0) / state.humansAtStart >= P2.STUPOR_SHARE;
     if (stuporNext) applyMorale(state, P2.STUPOR_MORALE);
     const benchHumans = bench(state).filter((w) => w.type === "human" && !w.injured);
@@ -2426,7 +2466,7 @@
     if (anxious.length) applyMorale(state, P2.ANXIETY_MORALE * anxious.length);
     const health = advanceHealth(state);
     const moneyBefore = state.money;
-    state.money += revenue - upkeep - quotaFine - health.repairs;
+    state.money += revenue - upkeep - quotaFine - health.repairs + bonusNoMistakes + bonusNoIdle;
     const losses = state.lostToday || [];
     const extra = [
       ...losses.filter((l) => l.type === "human").map((l) => `${l.name} (${l.life || "\u0431\u0435\u0437 \u043F\u043E\u0434\u0440\u043E\u0431\u043D\u043E\u0441\u0442\u0435\u0439"}) ${l.how}.`),
@@ -2445,6 +2485,8 @@
       upkeep,
       quotaFine,
       repairs: health.repairs,
+      bonusNoMistakes,
+      bonusNoIdle,
       fines: t.fines,
       bonus: t.bonus,
       mistakes: t.mistakes,
@@ -2938,7 +2980,7 @@
       this.moraleBar = scene.add.graphics().setDepth(D + 1);
       this.moraleVal = scene.add.text(532, 28, "", { ...FONT, fontSize: "13px", color: "#fff" }).setOrigin(0.5).setDepth(D + 2).setShadow(1, 1, "#000", 2, true, true);
       this.moraleDelta = scene.add.text(597, 28, "", { ...FONT, fontSize: "13px" }).setOrigin(0, 0.5).setDepth(D + 2);
-      this.warn = scene.add.text(640, 66, "", { fontFamily: THEME.fontHud, fontSize: "14px", fontStyle: "bold", color: "#fff", backgroundColor: "#7a1a10", padding: { x: 8, y: 4 } }).setOrigin(0.5, 0).setDepth(D + 2).setVisible(false);
+      this.warn = scene.add.text(640, 64, "", { fontFamily: THEME.fontHud, fontSize: "14px", fontStyle: "bold", color: "#fff", backgroundColor: "#7a1a10", padding: { x: 8, y: 4 } }).setOrigin(0.5, 0).setDepth(D + 2).setVisible(false);
       scene.add.image(640, 28, "icon_output").setDepth(D + 1);
       this.output = scene.add.text(664, 28, "", FONT).setOrigin(0, 0.5).setDepth(D + 1);
       this.staff = scene.add.text(800, 28, "", { ...FONT, fontSize: "14px", color: THEME.hudMuted }).setOrigin(0, 0.5).setDepth(D + 1);
@@ -3161,8 +3203,17 @@
     }
   };
   var PROCRASTINATOR_LINES = ["\u042F \u043F\u043E \u043E\u0431\u044A\u044F\u0432\u043B\u0435\u043D\u0438\u044E. \u041D\u043E \u043C\u043E\u0436\u043D\u043E \u044F \u043D\u0430\u0447\u043D\u0443 \u0441 \u043F\u043E\u043D\u0435\u0434\u0435\u043B\u044C\u043D\u0438\u043A\u0430?", "\u0420\u0430\u0431\u043E\u0442\u0430\u0442\u044C \u043B\u044E\u0431\u043B\u044E. \u041E\u0441\u043E\u0431\u0435\u043D\u043D\u043E \u0437\u0430\u0432\u0442\u0440\u0430.", "\u041F\u043E\u0432\u044B\u0448\u0435\u043D\u0438\u0435? \u0414\u0430 \u044F \u0435\u0449\u0451 \u0438 \u043D\u0435 \u043D\u0430\u0447\u0438\u043D\u0430\u043B \u0442\u043E\u043B\u043A\u043E\u043C..."];
+  var PROCRASTINATOR_REQUEST_LINES = [
+    "\u041F\u0440\u0438\u0431\u0430\u0432\u043A\u0443 \u0445\u043E\u0447\u0443. \u0417\u0430\u044F\u0432\u043B\u0435\u043D\u0438\u0435 \u043D\u0430\u043F\u0438\u0448\u0443 \u0437\u0430\u0432\u0442\u0440\u0430. \u0418\u043B\u0438 \u043F\u043E\u0441\u043B\u0435\u0437\u0430\u0432\u0442\u0440\u0430.",
+    "\u042F \u0442\u0430\u043A \u043C\u043D\u043E\u0433\u043E \u043E\u0442\u043A\u043B\u0430\u0434\u044B\u0432\u0430\u043B, \u0447\u0442\u043E \u043D\u0430\u043A\u043E\u043F\u0438\u043B\u043E\u0441\u044C \u043D\u0430 \u043F\u043E\u0432\u044B\u0448\u0435\u043D\u0438\u0435.",
+    "\u041F\u043E\u0432\u044B\u0441\u044C\u0442\u0435 \u043C\u0435\u043D\u044F \u0441\u0435\u0439\u0447\u0430\u0441, \u0430 \u0440\u0430\u0431\u043E\u0442\u0430\u0442\u044C \u044F \u043D\u0430\u0447\u043D\u0443 \u043F\u043E\u0442\u043E\u043C.",
+    "\u0414\u0430\u0432\u043D\u043E \u0441\u043E\u0431\u0438\u0440\u0430\u043B\u0441\u044F \u043F\u043E\u043F\u0440\u043E\u0441\u0438\u0442\u044C \u043F\u0440\u0438\u0431\u0430\u0432\u043A\u0443. \u0412\u043E\u0442, \u043D\u0430\u043A\u043E\u043D\u0435\u0446 \u0441\u043E\u0431\u0440\u0430\u043B\u0441\u044F.",
+    "\u0417\u0430 \u0447\u0442\u043E? \u041D\u0443... \u044F \u0432\u0441\u0451 \u0441\u043E\u0431\u0438\u0440\u0430\u043B\u0441\u044F \u043F\u0440\u0438\u0434\u0443\u043C\u0430\u0442\u044C, \u0437\u0430 \u0447\u0442\u043E.",
+    "\u041F\u0440\u0438\u0431\u0430\u0432\u043A\u0430 \u2014 \u044D\u0442\u043E \u0436\u0435 \u0441\u0442\u0438\u043C\u0443\u043B! \u042F \u0431\u044B \u0441\u0442\u0438\u043C\u0443\u043B\u0438\u0440\u043E\u0432\u0430\u043B\u0441\u044F. \u0421 \u043F\u043E\u043D\u0435\u0434\u0435\u043B\u044C\u043D\u0438\u043A\u0430.",
+    "\u042F \u0431\u044B \u0438 \u043F\u043E\u0432\u044B\u0448\u0435\u043D\u0438\u044F \u043D\u0435 \u043F\u0440\u043E\u0441\u0438\u043B, \u043D\u043E \u043E\u0442\u043A\u043B\u0430\u0434\u044B\u0432\u0430\u0442\u044C \u0443\u0436\u0435 \u043D\u0435\u043A\u0443\u0434\u0430."
+  ];
   function profLine(rand, kind, prof) {
-    if (prof === "\u041F\u0440\u043E\u043A\u0440\u0430\u0441\u0442\u0438\u043D\u0430\u0442\u043E\u0440") return rand.pick(PROCRASTINATOR_LINES);
+    if (prof === "\u041F\u0440\u043E\u043A\u0440\u0430\u0441\u0442\u0438\u043D\u0430\u0442\u043E\u0440") return rand.pick(kind === "request" ? PROCRASTINATOR_REQUEST_LINES : PROCRASTINATOR_LINES);
     const pool = PROF_LINES[roomOfProf(prof)];
     if (!pool) return null;
     const list = kind === "request" ? pool.request : kind === "human" ? pool.human : pool.machine;
@@ -3203,7 +3254,7 @@
       if (staff.docs?.resume?.skill) v.docs.statement.prof = staff.docs.resume.skill;
     }
     const prof = v.docs.resume?.skill || v.docs.serial?.prof || v.docs.techsheet?.prof || v.docs.statement?.prof;
-    if (rand.chance(0.7)) v.line = profLine(rand, kind, prof) || v.line;
+    if (rand.chance(0.7) || kind === "request" && prof === P2.PROCRASTINATOR) v.line = profLine(rand, kind, prof) || v.line;
     if (v.docs.passport && ruleWeight("docNum", day) > 0) docNumRule(seed).fix(v, rand);
     if (rand.chance(badShare(day))) {
       const ctx = { today: TODAY(day) };
@@ -3423,6 +3474,23 @@
         out.push(`   ${w.name} (${TYPE_LABEL[w.type]}): ${w.base} \xD7 ${f2(w.morale)} \xD7 ${f2(w.fatigue)} \xD7 ${f2(w.stupor)} \xD7 ${f2(w.room)} \xD7 \u043F\u0440\u043E\u0444 ${f2(w.prof)} \xD7 ${f2(1 + w.neighbors)} \xD7 ${f2(w.doc)} = ${f2(w.gross)}  \u2212${f2(w.defect)}% = ${f2(w.net)}`);
       }
     }
+    {
+      const streak = sh.output >= planOf(s) ? 0 : (s.missStreak || 0) + 1;
+      const em = eveningMoney(s, sh.output, streak);
+      const t = s.today || { fines: 0, bonus: 0, mistakes: 0, correct: 0 };
+      const idle = idleOnBench(s).length;
+      const inc = em.revenue + em.bonusNoMistakes + em.bonusNoIdle;
+      const exp = em.upkeep + em.quotaFine;
+      out.push("");
+      out.push("\u0412\u0415\u0427\u0415\u0420\u041D\u0418\u0419 \u0420\u0410\u0421\u0427\u0401\u0422 (\u043E\u0436\u0438\u0434\u0430\u043D\u0438\u0435 \u043D\u0430 \u043A\u043E\u043D\u0435\u0446 \u0441\u043C\u0435\u043D\u044B, \u0431\u0435\u0437 \u0431\u0440\u043E\u0441\u043A\u0430)");
+      out.push(`  \u0434\u043E\u0445\u043E\u0434:  \u0432\u044B\u0440\u0443\u0447\u043A\u0430 ${sh.output} \u0435\u0434. \xD7 ${P2.REVENUE_PER_UNIT} = +${em.revenue}`);
+      out.push(`          \u043F\u0440\u0435\u043C\u0438\u044F \xAB\u0434\u0435\u043D\u044C \u0431\u0435\u0437 \u043E\u0448\u0438\u0431\u043E\u043A\xBB ${em.noMistakes ? "+" + em.bonusNoMistakes : "0"}  (\u043E\u0448\u0438\u0431\u043E\u043A \u0437\u0430 \u0441\u0442\u043E\u043B\u043E\u043C ${t.mistakes}, \u0432\u0435\u0440\u043D\u044B\u0445 \u0440\u0435\u0448\u0435\u043D\u0438\u0439 ${t.correct}; \u043D\u0443\u0436\u043D\u043E 0 \u043E\u0448\u0438\u0431\u043E\u043A \u0438 \u22651 \u0440\u0435\u0448\u0435\u043D\u0438\u0435 \u2192 +${P2.BONUS_NO_MISTAKES})`);
+      out.push(`          \u043F\u0440\u0435\u043C\u0438\u044F \xAB\u043D\u0438\u043A\u0442\u043E \u0431\u0435\u0437 \u0434\u0435\u043B\u0430\xBB ${em.noIdle ? "+" + em.bonusNoIdle : "0"}  (\u0431\u0435\u0437\u0434\u0435\u043B\u044C\u043D\u0438\u043A\u043E\u0432 \u043D\u0430 \u0441\u043A\u0430\u043C\u0435\u0439\u043A\u0435 ${idle}, \u0442\u0440\u0430\u0432\u043C\u0438\u0440\u043E\u0432\u0430\u043D\u043D\u044B\u0435/\u0441\u043B\u043E\u043C\u0430\u043D\u043D\u044B\u0435 \u043D\u0435 \u0432 \u0441\u0447\u0451\u0442; \u043D\u0443\u0436\u0435\u043D \u22651 \u043D\u0430 \u043C\u0435\u0441\u0442\u0435 \u2192 +${P2.BONUS_NO_IDLE})`);
+      out.push(`  \u0440\u0430\u0441\u0445\u043E\u0434: \u0441\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0435 ${s.humans}\xD7${ECON.upkeepHuman} + ${s.androids}\xD7${ECON.upkeepAndroid} + ${s.robots}\xD7${ECON.upkeepRobot} = \u2212${em.upkeep}`);
+      out.push(`          \u0448\u0442\u0440\u0430\u0444 \u0437\u0430 \u043F\u043B\u0430\u043D ${em.quotaMet ? "0 (\u043F\u043B\u0430\u043D \u0432\u044B\u043F\u043E\u043B\u043D\u0435\u043D)" : "\u2212" + em.quotaFine + " (\u043D\u0435 \u0432\u044B\u043F\u043E\u043B\u043D\u0435\u043D, \u043F\u043E\u0434\u0440\u044F\u0434 " + streak + ")"};  \u0440\u0435\u043C\u043E\u043D\u0442 \u043F\u043E\u043B\u043E\u043C\u043E\u043A \u2014 \u043F\u043E \u0431\u0440\u043E\u0441\u043A\u0443 (\u0432 \u043F\u0440\u043E\u0433\u043D\u043E\u0437 \u043D\u0435 \u0432\u0445\u043E\u0434\u0438\u0442, ${P2.REPAIR_COST} $ \u0437\u0430 \u043F\u043E\u043B\u043E\u043C\u043A\u0443)`);
+      out.push(`  \u0438\u0442\u043E\u0433 \u0432\u0435\u0447\u0435\u0440\u0430: +${inc} \u2212 ${exp} = ${inc - exp >= 0 ? "+" : ""}${inc - exp} $`);
+      out.push(`  \u0443\u0436\u0435 \u0437\u0430 \u0441\u0442\u043E\u043B\u043E\u043C \u0441\u0435\u0433\u043E\u0434\u043D\u044F: \u043F\u0440\u0435\u043C\u0438\u0438 +${t.bonus}, \u0448\u0442\u0440\u0430\u0444\u044B \u2212${t.fines}; \u0441\u0435\u0439\u0447\u0430\u0441 \u043A\u0430\u0441\u0441\u0430 ${s.money} (\u0441 \u0443\u0442\u0440\u0430 ${s.moneyDayStart ?? s.money})`);
+    }
     const benchH = bench(s).filter((w) => w.type === "human" && !w.injured).length;
     out.push("");
     out.push(`\u043C\u043E\u0440\u0430\u043B\u044C: \u043F\u0430\u0440\u044B \u0441\u043E\u0441\u0435\u0434\u0435\u0439 ${f2(sh.pairMorale)}, \u0441\u043A\u0430\u043C\u0435\u0439\u043A\u0430 ${benchH} \u0447\u0435\u043B. \xD7 ${P2.BENCH_MORALE_PER_HUMAN}; \u0444\u043E\u043D \u0437\u0430 \u0441\u043C\u0435\u043D\u0443 \u043D\u0435 \u043D\u0438\u0436\u0435 \u2212${P2.PASSIVE_DROP_CAP}`);
@@ -3571,7 +3639,7 @@ ${simCache}
       this.monitor = new Monitor(this, this.dayCfg, s, this.total);
       this.input.keyboard.on("keydown-A", () => this.decide("approve"));
       this.input.keyboard.on("keydown-D", () => this.decide("reject"));
-      this.banner = this.add.text(740, 80, "", { fontFamily: "sans-serif", fontSize: "20px", fontStyle: "bold", color: "#fff", align: "center", wordWrap: { width: 700 }, padding: { x: 16, y: 8 } }).setOrigin(0.5).setDepth(D.banner).setAlpha(0);
+      this.banner = this.add.text(740, 150, "", { fontFamily: "sans-serif", fontSize: "20px", fontStyle: "bold", color: "#fff", align: "center", wordWrap: { width: 700 }, padding: { x: 16, y: 8 } }).setOrigin(0.5).setDepth(D.banner).setAlpha(0);
       this.docs = [];
       this.setButtons(false);
       attachFullscreenButton(this);
@@ -4254,6 +4322,7 @@ ${simCache}
         `\u043F\u043B\u0430\u043D ${r.quota} \xB7 \u0444\u0430\u043A\u0442 ${r.output} ${r.quotaMet ? "(\u0432\u044B\u043F\u043E\u043B\u043D\u0435\u043D)" : "(\u043D\u0435 \u0432\u044B\u043F\u043E\u043B\u043D\u0435\u043D)"}`,
         `\u0432\u044B\u0440\u0443\u0447\u043A\u0430 +${r.revenue} \xB7 \u0441\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0435 \u2212${r.upkeep} \xB7 \u0448\u0442\u0440\u0430\u0444 \u0437\u0430 \u043F\u043B\u0430\u043D \u2212${r.quotaFine} \xB7 \u0440\u0435\u043C\u043E\u043D\u0442 \u2212${r.repairs}`,
         `\u043F\u0440\u0438\u0451\u043C\u043A\u0430: \u043F\u0440\u0435\u043C\u0438\u0438 +${r.bonus} \xB7 \u0448\u0442\u0440\u0430\u0444\u044B \u2212${r.fines} (\u043E\u0448\u0438\u0431\u043E\u043A ${r.mistakes})`,
+        `\u043F\u0440\u0435\u043C\u0438\u0438 \u0434\u043D\u044F: \u0431\u0435\u0437 \u043E\u0448\u0438\u0431\u043E\u043A ${r.bonusNoMistakes ? "+" + r.bonusNoMistakes : "\u2014 (\u0431\u044B\u043B\u0438 \u043E\u0448\u0438\u0431\u043A\u0438)"} \xB7 \u0431\u0435\u0437 \u043F\u0440\u043E\u0441\u0442\u043E\u044F ${r.bonusNoIdle ? "+" + r.bonusNoIdle : "\u2014 (\u0435\u0441\u0442\u044C \u0431\u0435\u0437\u0434\u0435\u043B\u044C\u043D\u0438\u043A\u0438)"}`,
         null,
         // деньги и мораль — отдельной строкой с цветным изменением (ниже)
         ["\u0448\u0442\u0430\u0442: \u043B\u044E\u0434\u0438 " + r.humans, showType(s, "android") || r.androids ? `\u0430\u043D\u0434\u0440\u043E\u0438\u0434\u044B ${r.androids}` : null, showType(s, "robot") || r.robots ? `\u0440\u043E\u0431\u043E\u0442\u044B ${r.robots}` : null].filter(Boolean).join(" \xB7 ")
