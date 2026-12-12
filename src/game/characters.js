@@ -26,3 +26,18 @@ export function staffTypeOf(kind) {
   if (kind === 'android' || kind === 'robot') return kind;
   return 'human';
 }
+
+// РАЗРЯД И ПРОФЕССИЯ (правка Вадима: показывать при расстановке). Источник — документы.
+//   человек — резюме (skill, grade); андроид — серийный паспорт (prof), разряд из прошивки;
+//   робот — тех-лист (prof, grade).
+export const clampGrade = (g) => Math.max(1, Math.min(6, Math.round(g)));
+export const gradeFromFw = (fw) => clampGrade(parseFloat(fw) * 2 - 2); // 2.0→2, 2.5→3, 3.0→4, 3.4→5
+export function profOfDocs(docs = {}) {
+  return docs.resume?.skill || docs.serial?.prof || docs.techsheet?.prof || docs.statement?.prof || null;
+}
+export function gradeOfDocs(type, docs = {}) {
+  if (type === 'human') return docs.resume?.grade ?? null;
+  if (type === 'android') return docs.cert?.firmware ? gradeFromFw(docs.cert.firmware) : null;
+  if (type === 'robot') return docs.techsheet?.grade ?? null;
+  return null;
+}

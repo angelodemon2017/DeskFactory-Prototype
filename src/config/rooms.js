@@ -7,16 +7,22 @@ export const BASE_OUTPUT = { human: 9, android: 14, robot: 22 }; // = ECON.outpu
 
 // kind: 'prod' — выпуск, 'service' — аура. col/row — клетка сетки.
 export const ROOMS = [
-  { id: 'line', name: 'Конвейер', col: 0, row: 0, kind: 'prod', start: true, price: 0 },
-  { id: 'assembly', name: 'Сборка', col: 1, row: 0, kind: 'prod', start: true, price: 0 },
-  { id: 'foundry', name: 'Литейка', col: 2, row: 0, kind: 'prod', start: false, price: 250 },
-  { id: 'quality', name: 'Контроль', col: 0, row: 1, kind: 'prod', start: true, price: 0 },
-  { id: 'warehouse', name: 'Склад', col: 1, row: 1, kind: 'prod', start: true, price: 0 },
-  { id: 'paint', name: 'Покраска', col: 2, row: 1, kind: 'prod', start: false, price: 250 },
-  { id: 'repair', name: 'Ремонт', col: 0, row: 2, kind: 'service', start: false, price: 200 },
-  { id: 'canteen', name: 'Столовая', col: 1, row: 2, kind: 'service', start: false, price: 200 },
-  { id: 'medbay', name: 'Медпункт', col: 2, row: 2, kind: 'service', start: false, price: 220 },
+  { id: 'line', name: 'Конвейер', prof: 'Оператор линии', short: 'Опер', col: 0, row: 0, kind: 'prod', start: true, price: 0 },
+  { id: 'assembly', name: 'Сборка', prof: 'Сборщик', short: 'Сбор', col: 1, row: 0, kind: 'prod', start: true, price: 0 },
+  { id: 'foundry', name: 'Литейка', prof: 'Литейщик', short: 'Лит', col: 2, row: 0, kind: 'prod', start: false, price: 250 },
+  { id: 'quality', name: 'Контроль', prof: 'Контролёр', short: 'Контр', col: 0, row: 1, kind: 'prod', start: true, price: 0 },
+  { id: 'warehouse', name: 'Склад', prof: 'Кладовщик', short: 'Клад', col: 1, row: 1, kind: 'prod', start: true, price: 0 },
+  { id: 'paint', name: 'Покраска', prof: 'Маляр', short: 'Маляр', col: 2, row: 1, kind: 'prod', start: false, price: 250 },
+  { id: 'repair', name: 'Ремонт', prof: 'Наладчик', short: 'Налад', col: 0, row: 2, kind: 'service', start: false, price: 200 },
+  { id: 'canteen', name: 'Столовая', prof: 'Повар', short: 'Повар', col: 1, row: 2, kind: 'service', start: false, price: 200 },
+  { id: 'medbay', name: 'Медпункт', prof: 'Фельдшер', short: 'Фельд', col: 2, row: 2, kind: 'service', start: false, price: 220 },
 ];
+
+// ПРОФЕССИИ = КОМНАТЫ, один к одному (правка Вадима). Профессия хранится в документах названием (как видит игрок).
+export const PROFESSIONS = ROOMS.map((r) => r.prof);
+export const roomOfProf = (prof) => ROOMS.find((r) => r.prof === prof)?.id || null;
+export const profOfRoom = (roomId) => ROOMS.find((r) => r.id === roomId)?.prof || null;
+export const profShort = (prof) => ROOMS.find((r) => r.prof === prof)?.short || (prof ? prof.slice(0, 5) : '—');
 
 // коэффициент выработки тип × комната
 export const ROOM_COEF = {
