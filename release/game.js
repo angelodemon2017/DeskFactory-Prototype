@@ -3986,38 +3986,70 @@ ${simCache}
 
   // src/view/floor/RoomTile.js
   var TILE = { w: 254, h: 184, gap: 10, x0: 16, y0: 70 };
-  var SEAT = { w: 54, h: 70 };
+  var SEAT = { w: 54, h: 118 };
+  var FIG = { h: 92, feetY: 94 };
   var TONE_COLOR = { good: 3104042, ok: 7035420, bad: 7023136, none: 2828580, locked: 1710358 };
+  var TONE_EDGE = { good: 7323482, ok: 14266938, bad: 13654079, none: 9075288, locked: 4867126 };
   function tileOrigin(room) {
     return { x: TILE.x0 + room.col * (TILE.w + TILE.gap), y: TILE.y0 + room.row * (TILE.h + TILE.gap) };
   }
   function seatRect(room, i) {
     const o = tileOrigin(room);
-    return { x: o.x + 10 + i * (SEAT.w + 6), y: o.y + 44, w: SEAT.w, h: SEAT.h };
+    return { x: o.x + 10 + i * (SEAT.w + 6), y: o.y + 40, w: SEAT.w, h: SEAT.h };
+  }
+  function dashedRect(scene, x, y, w, h, color = 16777215, alpha = 0.45) {
+    const g = scene.add.graphics();
+    g.fillStyle(0, 0.18).fillRect(x, y, w, h);
+    g.lineStyle(1, color, alpha);
+    const dash = 5, gap = 4;
+    const seg = (x1, y1, x2, y2) => {
+      const len = Math.hypot(x2 - x1, y2 - y1);
+      const dx = (x2 - x1) / len, dy = (y2 - y1) / len;
+      for (let t = 0; t < len; t += dash + gap) {
+        const e = Math.min(len, t + dash);
+        g.lineBetween(x1 + dx * t, y1 + dy * t, x1 + dx * e, y1 + dy * e);
+      }
+    };
+    seg(x, y, x + w, y);
+    seg(x + w, y, x + w, y + h);
+    seg(x + w, y + h, x, y + h);
+    seg(x, y + h, x, y);
+    return g;
   }
   function drawRoomTile(scene, room, fr, tone, info) {
     const o = tileOrigin(room);
     const g = [];
-    const color = !fr.owned ? TONE_COLOR.locked : TONE_COLOR[tone || "none"];
-    g.push(scene.add.rectangle(o.x, o.y, TILE.w, TILE.h, color).setOrigin(0).setStrokeStyle(2, 9075288));
-    g.push(scene.add.text(o.x + 8, o.y + 6, room.name.toUpperCase(), { fontFamily: THEME.fontHud, fontSize: "16px", fontStyle: "bold", color: THEME.hudText }));
-    g.push(scene.add.text(o.x + TILE.w - 8, o.y + 8, room.kind === "service" ? "\u0441\u0435\u0440\u0432\u0438\u0441" : "", { fontFamily: THEME.fontHud, fontSize: "11px", color: THEME.hudMuted }).setOrigin(1, 0));
-    g.push(scene.add.text(o.x + 8, o.y + 26, `\u043F\u0440\u043E\u0444\u0435\u0441\u0441\u0438\u044F: ${room.prof}`, { fontFamily: THEME.fontHud, fontSize: "11px", color: THEME.hudMuted }));
+    const key = `room_${room.id}`;
+    const hasArt = scene.textures.exists(key) && scene.textures.get(key).key !== "__MISSING" && scene.textures.get(key).getSourceImage()?.width > 400;
+    const edge = !fr.owned ? TONE_EDGE.locked : TONE_EDGE[tone || "none"];
+    if (hasArt) g.push(scene.add.image(o.x, o.y, key).setOrigin(0).setDisplaySize(TILE.w, TILE.h));
+    else g.push(scene.add.rectangle(o.x, o.y, TILE.w, TILE.h, !fr.owned ? TONE_COLOR.locked : TONE_COLOR[tone || "none"]).setOrigin(0));
+    if (!fr.owned) g.push(scene.add.rectangle(o.x, o.y, TILE.w, TILE.h, 855050, 0.62).setOrigin(0));
+    g.push(scene.add.rectangle(o.x, o.y, TILE.w, 38, 855050, 0.72).setOrigin(0));
+    g.push(scene.add.text(o.x + 8, o.y + 4, room.name.toUpperCase(), { fontFamily: THEME.fontHud, fontSize: "16px", fontStyle: "bold", color: THEME.hudText }));
+    g.push(scene.add.text(o.x + TILE.w - 8, o.y + 6, room.kind === "service" ? "\u0441\u0435\u0440\u0432\u0438\u0441" : "", { fontFamily: THEME.fontHud, fontSize: "11px", color: THEME.hudMuted }).setOrigin(1, 0));
+    g.push(scene.add.text(o.x + 8, o.y + 22, `\u043F\u0440\u043E\u0444\u0435\u0441\u0441\u0438\u044F: ${room.prof}`, { fontFamily: THEME.fontHud, fontSize: "11px", color: "#cfc4a6" }));
+    g.push(scene.add.rectangle(o.x, o.y, TILE.w, TILE.h).setOrigin(0).setStrokeStyle(fr.owned ? 3 : 2, edge));
     if (!fr.owned) {
-      g.push(scene.add.text(o.x + TILE.w / 2, o.y + 96, `\u043A\u0443\u043F\u0438\u0442\u044C \xB7 ${info.price} $`, { fontFamily: THEME.fontHud, fontSize: "18px", fontStyle: "bold", color: "#ffd166", backgroundColor: "#3a2a1a", padding: { x: 10, y: 6 } }).setOrigin(0.5).setInteractive({ useHandCursor: true }).on("pointerdown", info.onBuyRoom));
+      g.push(scene.add.text(o.x + TILE.w / 2, o.y + 104, `\u043A\u0443\u043F\u0438\u0442\u044C \xB7 ${info.price} $`, { fontFamily: THEME.fontHud, fontSize: "18px", fontStyle: "bold", color: "#ffd166", backgroundColor: "#3a2a1acc", padding: { x: 10, y: 6 } }).setOrigin(0.5).setInteractive({ useHandCursor: true }).on("pointerdown", info.onBuyRoom));
       return g;
     }
     for (let i = 0; i < fr.seats; i++) {
+      if (fr.slots[i]) continue;
       const r = seatRect(room, i);
-      g.push(scene.add.rectangle(r.x, r.y, r.w, r.h, 0, 0.25).setOrigin(0).setStrokeStyle(1, 11773830));
+      g.push(dashedRect(scene, r.x, r.y, r.w, r.h));
     }
+    g.push(scene.add.rectangle(o.x, o.y + TILE.h - 26, TILE.w, 26, 855050, 0.7).setOrigin(0));
     if (info.expected) {
       const e = info.expected;
       const label = e.kind === "prod" ? `\u043E\u0436\u0438\u0434\u0430\u0435\u0442\u0441\u044F: ${e.output} \u0435\u0434.` : `\u0441\u0435\u0440\u0432\u0438\u0441: \u0441\u0438\u043B\u0430 ${Math.round((e.aura || 0) * 100)} %`;
-      g.push(scene.add.text(o.x + 8, o.y + TILE.h - 10, label, { fontFamily: THEME.fontHud, fontSize: "14px", fontStyle: "bold", color: "#ffe9a8", backgroundColor: "#00000066", padding: { x: 4, y: 2 } }).setOrigin(0, 1));
+      g.push(scene.add.text(o.x + 8, o.y + TILE.h - 13, label, { fontFamily: THEME.fontHud, fontSize: "14px", fontStyle: "bold", color: "#ffe9a8" }).setOrigin(0, 0.5));
     }
     if (info.seatPrice != null) {
-      g.push(scene.add.text(o.x + TILE.w - 8, o.y + TILE.h - 8, `+\u043C\u0435\u0441\u0442\u043E \xB7 ${info.seatPrice} $`, { fontFamily: THEME.fontHud, fontSize: "13px", color: "#ffd166", backgroundColor: "#3a2a1a", padding: { x: 6, y: 3 } }).setOrigin(1, 1).setInteractive({ useHandCursor: true }).on("pointerdown", info.onBuySeat));
+      const r = seatRect(room, fr.seats);
+      g.push(scene.add.rectangle(r.x, r.y + 30, r.w, 40, 855050, 0.55).setOrigin(0).setStrokeStyle(1, 16765286, 0.6));
+      g.push(scene.add.text(r.x + r.w / 2, r.y + 50, `+ \u043C\u0435\u0441\u0442\u043E
+${info.seatPrice} $`, { fontFamily: THEME.fontHud, fontSize: "11px", fontStyle: "bold", color: "#ffd166", align: "center" }).setOrigin(0.5).setInteractive({ useHandCursor: true }).on("pointerdown", info.onBuySeat));
     }
     return g;
   }
@@ -4162,18 +4194,32 @@ ${simCache}
     }
     seatFigure(w, r) {
       const c = this.add$(this.add.container(r.x, r.y));
-      const pk = bustFor(this, w.look, 48, 46);
       const absent = w.injured || w.broken;
-      if (pk) c.add(this.add.image(3, 1, pk).setOrigin(0).setDisplaySize(48, 46).setAlpha(absent ? 0.35 : 1));
-      else c.add(this.add.rectangle(3, 1, 48, 46, 5591114).setOrigin(0));
+      const manifest = this.registry.get("manifest");
+      const def = w.look?.sprite && manifest.characters?.[w.look.sprite];
+      const key = def?.key || (w.look?.sprite ? `char_${w.look.sprite}` : null);
+      let fig;
+      if (key && this.textures.exists(key)) {
+        const src = this.textures.get(key).getSourceImage();
+        const sc = FIG.h / src.height;
+        fig = this.add.image(SEAT.w / 2, FIG.feetY, key).setOrigin(0.5, 1).setScale(sc).setAlpha(absent ? 0.35 : 1);
+        c.add(this.add.ellipse(SEAT.w / 2, FIG.feetY - 1, Math.min(48, src.width * sc * 0.9), 7, 0, 0.35));
+      } else {
+        const pk = bustFor(this, w.look, 48, 46);
+        fig = pk ? this.add.image(3, 40, pk).setOrigin(0).setDisplaySize(48, 46) : this.add.rectangle(3, 40, 48, 46, 5591114).setOrigin(0);
+      }
+      c.add(fig);
       const first2 = w.type === "human" ? splitName(w.name).first : w.name;
-      c.add(this.add.text(SEAT.w / 2, 47, w.injured ? "\u0442\u0440\u0430\u0432\u043C\u0430" : w.broken ? "\u043F\u043E\u043B\u043E\u043C\u043A\u0430" : first2, { fontFamily: THEME.fontHud, fontSize: "9px", color: THEME.hudText }).setOrigin(0.5, 0));
       const at = this.seatRoomOf(w.id);
       const match = at && profMatches(w, at);
-      c.add(this.add.text(SEAT.w / 2, SEAT.h - 1, `${profShort(w.prof)}\xB7${w.grade ?? "\u2014"}${at ? match ? " \xD71.5" : " 75%" : ""}`, { fontFamily: THEME.fontHud, fontSize: "9px", fontStyle: "bold", color: match ? "#9ecb7a" : "#d8d0c0" }).setOrigin(0.5, 1));
-      if (this.selected === w.id) c.add(this.add.rectangle(0, 0, SEAT.w, SEAT.h).setOrigin(0).setStrokeStyle(3, 16765286));
+      const line1 = w.injured ? "\u0442\u0440\u0430\u0432\u043C\u0430" : w.broken ? "\u043F\u043E\u043B\u043E\u043C\u043A\u0430" : first2;
+      const line2 = `${profShort(w.prof)}\xB7${w.grade ?? "\u2014"}${at ? match ? " \xD71.5" : " 75%" : ""}`;
+      c.add(this.add.rectangle(SEAT.w / 2, FIG.feetY + 1, SEAT.w + 4, 22, 855050, 0.72).setOrigin(0.5, 0));
+      c.add(this.add.text(SEAT.w / 2, FIG.feetY + 2, line1, { fontFamily: THEME.fontHud, fontSize: "9px", color: absent ? "#e07a6a" : "#f1e6c8" }).setOrigin(0.5, 0));
+      c.add(this.add.text(SEAT.w / 2, FIG.feetY + 12, line2, { fontFamily: THEME.fontHud, fontSize: "9px", fontStyle: "bold", color: match ? "#9ecb7a" : "#d8d0c0" }).setOrigin(0.5, 0));
+      if (this.selected === w.id) c.add(this.add.rectangle(0, 0, SEAT.w, SEAT.h).setOrigin(0).setStrokeStyle(2, 16765286));
       c.setSize(SEAT.w, SEAT.h);
-      if (!absent) this.tweens.add({ targets: c.list[0], y: 0, duration: 600 + Math.random() * 300, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+      if (!absent) this.tweens.add({ targets: fig, y: fig.y - 2, duration: 600 + Math.random() * 300, yoyo: true, repeat: -1, ease: "Sine.inOut" });
       this.draggable(c, w.id, r.x, r.y);
     }
     seatRoomOf(staffId) {
