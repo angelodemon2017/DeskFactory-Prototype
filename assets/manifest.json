@@ -475,6 +475,78 @@
         "id": "cyborg"
       },
       "note": "Цельный спрайт киборга в плаще. Положите PNG сюда. Фактический размер PNG задан width/height."
+    },
+    "room_line": {
+      "type": "image",
+      "file": "rooms/room_line.jpg",
+      "width": 508,
+      "height": 368,
+      "placeholder": "generic",
+      "note": "Фон комнаты в цехе (pt260u), кроп под клетку 254×184 ×2."
+    },
+    "room_assembly": {
+      "type": "image",
+      "file": "rooms/room_assembly.jpg",
+      "width": 508,
+      "height": 368,
+      "placeholder": "generic",
+      "note": "Фон комнаты в цехе (pt260u), кроп под клетку 254×184 ×2."
+    },
+    "room_foundry": {
+      "type": "image",
+      "file": "rooms/room_foundry.jpg",
+      "width": 508,
+      "height": 368,
+      "placeholder": "generic",
+      "note": "Фон комнаты в цехе (pt260u), кроп под клетку 254×184 ×2."
+    },
+    "room_quality": {
+      "type": "image",
+      "file": "rooms/room_quality.jpg",
+      "width": 508,
+      "height": 368,
+      "placeholder": "generic",
+      "note": "Фон комнаты в цехе (pt260u), кроп под клетку 254×184 ×2."
+    },
+    "room_warehouse": {
+      "type": "image",
+      "file": "rooms/room_warehouse.jpg",
+      "width": 508,
+      "height": 368,
+      "placeholder": "generic",
+      "note": "Фон комнаты в цехе (pt260u), кроп под клетку 254×184 ×2."
+    },
+    "room_paint": {
+      "type": "image",
+      "file": "rooms/room_paint.jpg",
+      "width": 508,
+      "height": 368,
+      "placeholder": "generic",
+      "note": "Фон комнаты в цехе (pt260u), кроп под клетку 254×184 ×2."
+    },
+    "room_repair": {
+      "type": "image",
+      "file": "rooms/room_repair.jpg",
+      "width": 508,
+      "height": 368,
+      "placeholder": "generic",
+      "note": "Фон комнаты в цехе (pt260u), кроп под клетку 254×184 ×2."
+    },
+    "room_canteen": {
+      "type": "image",
+      "file": "rooms/room_canteen.jpg",
+      "width": 508,
+      "height": 368,
+      "placeholder": "generic",
+      "note": "Фон комнаты в цехе (pt260u), кроп под клетку 254×184 ×2."
+    },
+    "room_medbay": {
+      "type": "image",
+      "file": "rooms/room_medbay.jpg",
+      "width": 508,
+      "height": 368,
+      "placeholder": "generic",
+      "note": "Фон комнаты в цехе (pt260u), кроп под клетку 254×184 ×2."
     }
   },
   "characters": {

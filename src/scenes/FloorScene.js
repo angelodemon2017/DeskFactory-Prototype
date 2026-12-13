@@ -15,7 +15,7 @@ import { moraleDeltaText, bankruptNote } from '../view/status.js';
 import { dayConfig } from '../game/progression.js';
 import { hint } from '../view/Popup.js';
 import { anxietyForecast } from '../game/day2.js';
-import { drawRoomTile, seatRect, SEAT, TILE } from '../view/floor/RoomTile.js';
+import { drawRoomTile, seatRect, SEAT, TILE, FIG } from '../view/floor/RoomTile.js';
 import { makeStaffCard, portraitFor, bustFor, CARD } from '../view/floor/StaffCard.js';
 import { attachFullscreenButton } from '../view/FullscreenButton.js';
 import { attachDebugLayer, debugRefresh } from '../view/DebugLayer.js';
@@ -130,22 +130,36 @@ export class FloorScene extends Phaser.Scene {
   }
 
   seatFigure(w, r) {
-    // TODO(view): фигурка в полный рост за рабочим местом; сейчас портрет с покачиванием (ответ 63)
+    // pt260u: фигура в полный рост прямо на фоне комнаты, без рамки; под ногами — плашка «имя · разряд · совпадение»
     const c = this.add$(this.add.container(r.x, r.y));
-    // pt249u: на месте — фигура по пояс, а не одна голова
-    const pk = bustFor(this, w.look, 48, 46);
     const absent = w.injured || w.broken;
-    if (pk) c.add(this.add.image(3, 1, pk).setOrigin(0).setDisplaySize(48, 46).setAlpha(absent ? 0.35 : 1));
-    else c.add(this.add.rectangle(3, 1, 48, 46, 0x55504a).setOrigin(0));
+    const manifest = this.registry.get('manifest');
+    const def = w.look?.sprite && manifest.characters?.[w.look.sprite];
+    const key = def?.key || (w.look?.sprite ? `char_${w.look.sprite}` : null);
+    let fig;
+    if (key && this.textures.exists(key)) {
+      const src = this.textures.get(key).getSourceImage();
+      const sc = FIG.h / src.height;
+      fig = this.add.image(SEAT.w / 2, FIG.feetY, key).setOrigin(0.5, 1).setScale(sc).setAlpha(absent ? 0.35 : 1);
+      // тень под ногами
+      c.add(this.add.ellipse(SEAT.w / 2, FIG.feetY - 1, Math.min(48, src.width * sc * 0.9), 7, 0x000000, 0.35));
+    } else {
+      const pk = bustFor(this, w.look, 48, 46);
+      fig = pk ? this.add.image(3, 40, pk).setOrigin(0).setDisplaySize(48, 46) : this.add.rectangle(3, 40, 48, 46, 0x55504a).setOrigin(0);
+    }
+    c.add(fig);
     const first = w.type === 'human' ? splitName(w.name).first : w.name;
-    c.add(this.add.text(SEAT.w / 2, 47, w.injured ? 'травма' : w.broken ? 'поломка' : first, { fontFamily: THEME.fontHud, fontSize: '9px', color: THEME.hudText }).setOrigin(0.5, 0));
-    // профессия и разряд на месте; зелёный «×1.5» — профессия совпала (150 %), нейтральный «75%» — другая профессия (pt249u)
     const at = this.seatRoomOf(w.id);
     const match = at && profMatches(w, at);
-    c.add(this.add.text(SEAT.w / 2, SEAT.h - 1, `${profShort(w.prof)}·${w.grade ?? '—'}${at ? (match ? ' ×1.5' : ' 75%') : ''}`, { fontFamily: THEME.fontHud, fontSize: '9px', fontStyle: 'bold', color: match ? '#9ecb7a' : '#d8d0c0' }).setOrigin(0.5, 1));
-    if (this.selected === w.id) c.add(this.add.rectangle(0, 0, SEAT.w, SEAT.h).setOrigin(0).setStrokeStyle(3, 0xffd166));
+    // плашка: имя (или состояние) и «разряд · ×1.5 / 75%»
+    const line1 = w.injured ? 'травма' : w.broken ? 'поломка' : first;
+    const line2 = `${profShort(w.prof)}·${w.grade ?? '—'}${at ? (match ? ' ×1.5' : ' 75%') : ''}`;
+    c.add(this.add.rectangle(SEAT.w / 2, FIG.feetY + 1, SEAT.w + 4, 22, 0x0d0c0a, 0.72).setOrigin(0.5, 0));
+    c.add(this.add.text(SEAT.w / 2, FIG.feetY + 2, line1, { fontFamily: THEME.fontHud, fontSize: '9px', color: absent ? '#e07a6a' : '#f1e6c8' }).setOrigin(0.5, 0));
+    c.add(this.add.text(SEAT.w / 2, FIG.feetY + 12, line2, { fontFamily: THEME.fontHud, fontSize: '9px', fontStyle: 'bold', color: match ? '#9ecb7a' : '#d8d0c0' }).setOrigin(0.5, 0));
+    if (this.selected === w.id) c.add(this.add.rectangle(0, 0, SEAT.w, SEAT.h).setOrigin(0).setStrokeStyle(2, 0xffd166));
     c.setSize(SEAT.w, SEAT.h);
-    if (!absent) this.tweens.add({ targets: c.list[0], y: 0, duration: 600 + Math.random() * 300, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    if (!absent) this.tweens.add({ targets: fig, y: fig.y - 2, duration: 600 + Math.random() * 300, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     this.draggable(c, w.id, r.x, r.y);
   }
 

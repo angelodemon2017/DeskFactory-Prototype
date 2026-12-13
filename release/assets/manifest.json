@@ -1,0 +1,623 @@
+{
+  "version": 1,
+  "basePath": "assets/img/",
+  "note": "Ключ = имя файла: assets/img/<ключ>.png. Нет файла — рисуется заглушка. Персонажи и слои будки — см. characters и layout. См. ASSETS.md",
+  "layout": {
+    "charSlotX": 741,
+    "charBottomY": 853,
+    "charScale": 1.28,
+    "headOffsetX": 0,
+    "headOffsetY": -240,
+    "depths": {
+      "wall": 0,
+      "characters": 5,
+      "booth": 20,
+      "desk": 20,
+      "docs": 100,
+      "buttons": 600,
+      "bubble": 700,
+      "stamp": 950,
+      "banner": 1500,
+      "hud": 1600,
+      "overlay": 2000,
+      "note": "Порядок: стена -> персонажи (видны в окне) -> будка с прозрачным окном -> UI. Править только здесь, сцены читают эти числа."
+    },
+    "window": {
+      "x": 456,
+      "y": 107,
+      "w": 571,
+      "h": 332,
+      "note": "Приблизительный прямоугольник окна в 1280×720. Вырез уже в альфе bg_booth, это поле — только чтобы понимать, куда ставить персонажа."
+    },
+    "docSlots": {
+      "2": [
+        [
+          540,
+          590
+        ],
+        [
+          800,
+          600
+        ]
+      ],
+      "3": [
+        [
+          500,
+          575
+        ],
+        [
+          700,
+          600
+        ],
+        [
+          900,
+          575
+        ]
+      ]
+    },
+    "buttons": {
+      "approve": [
+        820,
+        680
+      ],
+      "reject": [
+        1000,
+        680
+      ],
+      "replace": [
+        1180,
+        680
+      ]
+    },
+    "bubbleOffsetX": 160,
+    "bubbleOffsetY": -300,
+    "bubbleX": 900,
+    "bubbleY": 145,
+    "framingNote": "В окне видна только верхняя половина (по пояс). Ноги ниже подоконника (~y 439). Чтобы персонаж был крупнее, увеличьте charScale и charBottomY вместе (bottom ≈ 115 + высота_спрайта * scale). Чтобы было видно больше тела — уменьшите оба числа.",
+    "fullscreen": {
+      "x": 1244,
+      "y": 28,
+      "size": 42,
+      "depth": 2500,
+      "note": "Кнопка полного экрана (верхний правый угол). Править только здесь — сцены читают эти числа. На iPhone кнопка скрыта."
+    },
+    "monitor": {
+      "x": 168,
+      "y": 230,
+      "w": 256,
+      "h": 222,
+      "depth": 25,
+      "note": "Внутренняя область стекла CRT (поверх bg_booth). Здесь рисуются правила дня и статус. Нажатие или R листает страницы / переключает режим. Подгоните, если замените фон."
+    }
+  },
+  "assets": {
+    "bg_room": {
+      "type": "image",
+      "width": 1280,
+      "height": 720,
+      "placeholder": "bgRoom",
+      "note": "Запасной фон, если нет bg_booth."
+    },
+    "desk_top": {
+      "type": "image",
+      "width": 1280,
+      "height": 340,
+      "placeholder": "deskTop",
+      "note": "Запасной стол, если нет bg_booth."
+    },
+    "rulebook": {
+      "type": "image",
+      "width": 110,
+      "height": 150,
+      "placeholder": "rulebook",
+      "note": "Книга правил на столе, по клику открывает правила дня."
+    },
+    "bg_summary": {
+      "type": "image",
+      "width": 1280,
+      "height": 720,
+      "placeholder": "bgSummary",
+      "note": "Фон экрана итогов дня."
+    },
+    "panel_paper": {
+      "type": "image",
+      "width": 760,
+      "height": 580,
+      "placeholder": "panelPaper",
+      "note": "Лист бумаги под итоги дня."
+    },
+    "doc_passport": {
+      "type": "image",
+      "width": 250,
+      "height": 160,
+      "placeholder": "doc",
+      "note": "Бланк документа «passport». Тексты полей рисуются кодом поверх (см. src/view/docTypes.js)."
+    },
+    "doc_resume": {
+      "type": "image",
+      "width": 250,
+      "height": 160,
+      "placeholder": "doc",
+      "note": "Бланк документа «resume». Тексты полей рисуются кодом поверх (см. src/view/docTypes.js)."
+    },
+    "doc_health": {
+      "type": "image",
+      "width": 250,
+      "height": 160,
+      "placeholder": "doc",
+      "note": "Бланк документа «health». Тексты полей рисуются кодом поверх (см. src/view/docTypes.js)."
+    },
+    "doc_serial": {
+      "type": "image",
+      "width": 250,
+      "height": 160,
+      "placeholder": "doc",
+      "note": "Бланк документа «serial». Тексты полей рисуются кодом поверх (см. src/view/docTypes.js)."
+    },
+    "doc_order": {
+      "type": "image",
+      "width": 250,
+      "height": 160,
+      "placeholder": "doc",
+      "note": "Бланк документа «order». Тексты полей рисуются кодом поверх (см. src/view/docTypes.js)."
+    },
+    "doc_cert": {
+      "type": "image",
+      "width": 250,
+      "height": 160,
+      "placeholder": "doc",
+      "note": "Бланк документа «cert». Тексты полей рисуются кодом поверх (см. src/view/docTypes.js)."
+    },
+    "doc_techsheet": {
+      "type": "image",
+      "width": 250,
+      "height": 160,
+      "placeholder": "doc",
+      "note": "Бланк документа «techsheet». Тексты полей рисуются кодом поверх (см. src/view/docTypes.js)."
+    },
+    "doc_statement": {
+      "type": "image",
+      "width": 250,
+      "height": 160,
+      "placeholder": "doc",
+      "note": "Бланк документа «statement». Тексты полей рисуются кодом поверх (см. src/view/docTypes.js)."
+    },
+    "doc_timesheet": {
+      "type": "image",
+      "width": 250,
+      "height": 160,
+      "placeholder": "doc",
+      "note": "Бланк документа «timesheet». Тексты полей рисуются кодом поверх (см. src/view/docTypes.js)."
+    },
+    "stamp_approve": {
+      "type": "image",
+      "width": 160,
+      "height": 64,
+      "placeholder": "stamp",
+      "note": "Кнопка-штамп ОДОБРИТЬ."
+    },
+    "stamp_reject": {
+      "type": "image",
+      "width": 160,
+      "height": 64,
+      "placeholder": "stamp",
+      "note": "Кнопка-штамп ОТКАЗАТЬ."
+    },
+    "stamp_replace": {
+      "type": "image",
+      "width": 160,
+      "height": 64,
+      "placeholder": "stamp",
+      "note": "Кнопка-штамп ЗАМЕНИТЬ."
+    },
+    "stampmark_approve": {
+      "type": "image",
+      "width": 220,
+      "height": 90,
+      "placeholder": "stampmark",
+      "note": "Оттиск, который шлёпается на документы после решения."
+    },
+    "stampmark_reject": {
+      "type": "image",
+      "width": 220,
+      "height": 90,
+      "placeholder": "stampmark"
+    },
+    "stampmark_replace": {
+      "type": "image",
+      "width": 220,
+      "height": 90,
+      "placeholder": "stampmark"
+    },
+    "icon_money": {
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "placeholder": "icon"
+    },
+    "icon_morale": {
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "placeholder": "icon"
+    },
+    "icon_output": {
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "placeholder": "icon"
+    },
+    "body_human": {
+      "type": "sheet",
+      "frameWidth": 220,
+      "frameHeight": 300,
+      "frames": 2,
+      "placeholder": "body",
+      "args": {
+        "kind": "human"
+      },
+      "note": "Тело human: 2 кадра покоя. Низ кадра = пол; шея примерно на y=80."
+    },
+    "body_android": {
+      "type": "sheet",
+      "frameWidth": 220,
+      "frameHeight": 300,
+      "frames": 2,
+      "placeholder": "body",
+      "args": {
+        "kind": "android"
+      },
+      "note": "Тело android: 2 кадра покоя. Низ кадра = пол; шея примерно на y=80."
+    },
+    "body_robot": {
+      "type": "sheet",
+      "frameWidth": 220,
+      "frameHeight": 300,
+      "frames": 2,
+      "placeholder": "body",
+      "args": {
+        "kind": "robot"
+      },
+      "note": "Тело robot: 2 кадра покоя. Низ кадра = пол; шея примерно на y=80."
+    },
+    "clothes_human_0": {
+      "type": "sheet",
+      "frameWidth": 220,
+      "frameHeight": 300,
+      "frames": 2,
+      "placeholder": "clothes",
+      "args": {
+        "id": "human_0"
+      },
+      "note": "Одежда/обшивка поверх тела, тот же размер кадра, что у тела."
+    },
+    "clothes_human_1": {
+      "type": "sheet",
+      "frameWidth": 220,
+      "frameHeight": 300,
+      "frames": 2,
+      "placeholder": "clothes",
+      "args": {
+        "id": "human_1"
+      },
+      "note": "Одежда/обшивка поверх тела, тот же размер кадра, что у тела."
+    },
+    "clothes_human_2": {
+      "type": "sheet",
+      "frameWidth": 220,
+      "frameHeight": 300,
+      "frames": 2,
+      "placeholder": "clothes",
+      "args": {
+        "id": "human_2"
+      },
+      "note": "Одежда/обшивка поверх тела, тот же размер кадра, что у тела."
+    },
+    "clothes_android_0": {
+      "type": "sheet",
+      "frameWidth": 220,
+      "frameHeight": 300,
+      "frames": 2,
+      "placeholder": "clothes",
+      "args": {
+        "id": "android_0"
+      },
+      "note": "Одежда/обшивка поверх тела, тот же размер кадра, что у тела."
+    },
+    "clothes_robot_0": {
+      "type": "sheet",
+      "frameWidth": 220,
+      "frameHeight": 300,
+      "frames": 2,
+      "placeholder": "clothes",
+      "args": {
+        "id": "robot_0"
+      },
+      "note": "Одежда/обшивка поверх тела, тот же размер кадра, что у тела."
+    },
+    "head_human_0": {
+      "type": "sheet",
+      "frameWidth": 120,
+      "frameHeight": 120,
+      "frames": 2,
+      "placeholder": "head",
+      "args": {
+        "id": "human_0"
+      },
+      "note": "Голова: кадр 0 — молчит, кадр 1 — говорит."
+    },
+    "head_human_1": {
+      "type": "sheet",
+      "frameWidth": 120,
+      "frameHeight": 120,
+      "frames": 2,
+      "placeholder": "head",
+      "args": {
+        "id": "human_1"
+      },
+      "note": "Голова: кадр 0 — молчит, кадр 1 — говорит."
+    },
+    "head_human_2": {
+      "type": "sheet",
+      "frameWidth": 120,
+      "frameHeight": 120,
+      "frames": 2,
+      "placeholder": "head",
+      "args": {
+        "id": "human_2"
+      },
+      "note": "Голова: кадр 0 — молчит, кадр 1 — говорит."
+    },
+    "head_android_0": {
+      "type": "sheet",
+      "frameWidth": 120,
+      "frameHeight": 120,
+      "frames": 2,
+      "placeholder": "head",
+      "args": {
+        "id": "android_0"
+      },
+      "note": "Голова: кадр 0 — молчит, кадр 1 — говорит."
+    },
+    "head_android_1": {
+      "type": "sheet",
+      "frameWidth": 120,
+      "frameHeight": 120,
+      "frames": 2,
+      "placeholder": "head",
+      "args": {
+        "id": "android_1"
+      },
+      "note": "Голова: кадр 0 — молчит, кадр 1 — говорит."
+    },
+    "head_robot_0": {
+      "type": "sheet",
+      "frameWidth": 120,
+      "frameHeight": 120,
+      "frames": 2,
+      "placeholder": "head",
+      "args": {
+        "id": "robot_0"
+      },
+      "note": "Голова: кадр 0 — молчит, кадр 1 — говорит."
+    },
+    "head_robot_1": {
+      "type": "sheet",
+      "frameWidth": 120,
+      "frameHeight": 120,
+      "frames": 2,
+      "placeholder": "head",
+      "args": {
+        "id": "robot_1"
+      },
+      "note": "Голова: кадр 0 — молчит, кадр 1 — говорит."
+    },
+    "bg_booth": {
+      "type": "image",
+      "width": 1280,
+      "height": 720,
+      "placeholder": "bgBooth",
+      "note": "Передний план будки (CRT, стол, сканер, рама). Окно уже с прозрачной альфой — за ним видны стена и персонажи."
+    },
+    "bg_wall": {
+      "type": "image",
+      "width": 1280,
+      "height": 720,
+      "placeholder": "bgWall",
+      "note": "Задняя стена коридора. Рисуется глубже персонажей. Можно заменить своим PNG того же размера."
+    },
+    "char_android": {
+      "type": "image",
+      "width": 202,
+      "height": 577,
+      "placeholder": "charBody",
+      "args": {
+        "id": "android"
+      },
+      "note": "Цельный спрайт андроида (серо-голубой). Один кадр, походка — покачивание в коде. Фактический размер PNG задан width/height."
+    },
+    "char_robot": {
+      "type": "image",
+      "width": 334,
+      "height": 604,
+      "placeholder": "charBody",
+      "args": {
+        "id": "robot"
+      },
+      "note": "Цельный спрайт промышленного робота. Положите PNG сюда — заглушка уйдёт сама. Фактический размер PNG задан width/height."
+    },
+    "char_human_woman": {
+      "type": "image",
+      "width": 230,
+      "height": 574,
+      "placeholder": "charBody",
+      "args": {
+        "id": "human_woman"
+      },
+      "note": "Цельный спрайт женщины-техника. Положите PNG сюда. Фактический размер PNG задан width/height."
+    },
+    "char_human_man": {
+      "type": "image",
+      "width": 210,
+      "height": 586,
+      "placeholder": "charBody",
+      "args": {
+        "id": "human_man"
+      },
+      "note": "Цельный спрайт бородатого мужчины. Положите PNG сюда. Фактический размер PNG задан width/height."
+    },
+    "char_cyborg": {
+      "type": "image",
+      "width": 205,
+      "height": 579,
+      "placeholder": "charBody",
+      "args": {
+        "id": "cyborg"
+      },
+      "note": "Цельный спрайт киборга в плаще. Положите PNG сюда. Фактический размер PNG задан width/height."
+    },
+    "room_line": {
+      "type": "image",
+      "file": "rooms/room_line.jpg",
+      "width": 508,
+      "height": 368,
+      "placeholder": "generic",
+      "note": "Фон комнаты в цехе (pt260u), кроп под клетку 254×184 ×2."
+    },
+    "room_assembly": {
+      "type": "image",
+      "file": "rooms/room_assembly.jpg",
+      "width": 508,
+      "height": 368,
+      "placeholder": "generic",
+      "note": "Фон комнаты в цехе (pt260u), кроп под клетку 254×184 ×2."
+    },
+    "room_foundry": {
+      "type": "image",
+      "file": "rooms/room_foundry.jpg",
+      "width": 508,
+      "height": 368,
+      "placeholder": "generic",
+      "note": "Фон комнаты в цехе (pt260u), кроп под клетку 254×184 ×2."
+    },
+    "room_quality": {
+      "type": "image",
+      "file": "rooms/room_quality.jpg",
+      "width": 508,
+      "height": 368,
+      "placeholder": "generic",
+      "note": "Фон комнаты в цехе (pt260u), кроп под клетку 254×184 ×2."
+    },
+    "room_warehouse": {
+      "type": "image",
+      "file": "rooms/room_warehouse.jpg",
+      "width": 508,
+      "height": 368,
+      "placeholder": "generic",
+      "note": "Фон комнаты в цехе (pt260u), кроп под клетку 254×184 ×2."
+    },
+    "room_paint": {
+      "type": "image",
+      "file": "rooms/room_paint.jpg",
+      "width": 508,
+      "height": 368,
+      "placeholder": "generic",
+      "note": "Фон комнаты в цехе (pt260u), кроп под клетку 254×184 ×2."
+    },
+    "room_repair": {
+      "type": "image",
+      "file": "rooms/room_repair.jpg",
+      "width": 508,
+      "height": 368,
+      "placeholder": "generic",
+      "note": "Фон комнаты в цехе (pt260u), кроп под клетку 254×184 ×2."
+    },
+    "room_canteen": {
+      "type": "image",
+      "file": "rooms/room_canteen.jpg",
+      "width": 508,
+      "height": 368,
+      "placeholder": "generic",
+      "note": "Фон комнаты в цехе (pt260u), кроп под клетку 254×184 ×2."
+    },
+    "room_medbay": {
+      "type": "image",
+      "file": "rooms/room_medbay.jpg",
+      "width": 508,
+      "height": 368,
+      "placeholder": "generic",
+      "note": "Фон комнаты в цехе (pt260u), кроп под клетку 254×184 ×2."
+    }
+  },
+  "characters": {
+    "android": {
+      "key": "char_android",
+      "kinds": [
+        "android"
+      ],
+      "headRect": {
+        "x": 50,
+        "y": 2,
+        "w": 84,
+        "h": 112
+      },
+      "scale": 1.28
+    },
+    "robot": {
+      "key": "char_robot",
+      "kinds": [
+        "robot"
+      ],
+      "headRect": {
+        "x": 88,
+        "y": 0,
+        "w": 134,
+        "h": 102
+      },
+      "scale": 1.22
+    },
+    "human_woman": {
+      "key": "char_human_woman",
+      "kinds": [
+        "human",
+        "request"
+      ],
+      "headRect": {
+        "x": 30,
+        "y": 0,
+        "w": 124,
+        "h": 118
+      },
+      "scale": 1.29
+    },
+    "human_man": {
+      "key": "char_human_man",
+      "kinds": [
+        "human",
+        "request"
+      ],
+      "headRect": {
+        "x": 46,
+        "y": 0,
+        "w": 100,
+        "h": 128
+      },
+      "scale": 1.26
+    },
+    "cyborg": {
+      "key": "char_cyborg",
+      "kinds": [
+        "android"
+      ],
+      "headRect": {
+        "x": 46,
+        "y": 0,
+        "w": 112,
+        "h": 124
+      },
+      "note": "Киборг ходит как андроид по правилам. Если захотите отдельный тип — поменяйте kinds.",
+      "scale": 1.28
+    }
+  },
+  "charactersNote": "Цельные спрайты. scale — чтобы в окне все были примерно одной высоты (ориентир: андроид 577px × 1.28). headRect — вырез лица для фото на документах, координаты в пикселях исходного PNG. Править только здесь."
+}
